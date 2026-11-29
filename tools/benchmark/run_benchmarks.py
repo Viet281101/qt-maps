@@ -523,7 +523,13 @@ def run_once(args, root, session_dir, scenario, network_mode, repetition, enviro
         exit_code = result.returncode
         timed_out = False
     except subprocess.TimeoutExpired as error:
-        output = (error.stdout or "") + (error.stderr or "")
+        fragments = (error.stdout, error.stderr)
+        output = "".join(
+            fragment.decode("utf-8", errors="replace")
+            if isinstance(fragment, bytes) else (fragment or "")
+            for fragment in fragments
+        )
+        output += f"\nQTMAPS_BENCHMARK_RUNNER_TIMEOUT after {timeout_seconds}s\n"
         exit_code = 124
         timed_out = True
     (run_dir / "run.log").write_text(output, encoding="utf-8")

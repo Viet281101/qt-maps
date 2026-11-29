@@ -68,4 +68,5 @@ shared objects and applicable notices, and remove the unused wheel from the
 public artifact. Then repeat offline archive smoke and QtMaps navigation
 checks on that replacement archive. The graph-building wheel can stay
 internal. The final artifact must still be tied to its reviewed source
-commit. V1-D remains gated by the owner's i915 benchmark freeze.
+commit. The owner subsequently cleared V1-D i915 measurement; its results
+are tracked in the [Latitude 5480 report](../benchmarks/v1-d-reference-5480-20261129.md).

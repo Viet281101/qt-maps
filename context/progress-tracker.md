@@ -203,18 +203,24 @@ simulated presentation.
   A networkless QtMaps GUI substitution smoke also applied a real 7,294 m
   route. The original archive still contains the wheel, and final replacement
   packaging, navigation replay and notice review remain open.
-- **Blocked — V1-D:** Run locked reference-laptop Release FPS/frame-time,
-  process-tree RAM/CPU, orthography observation and 30–60 minute soak only after
-  the owner lifts the i915 freeze. Then V1-E reviews all gates and tags v1.0.
+- **Passed locally — V1-D:** On owner-designated Latitude 5480, the final
+  Release binary passed 30/30 locked matrix runs and all thresholds in a
+  30-minute offline replay soak (PSS average 363.93 MiB, FPS 58.83). Direct
+  i915 orthography switched mode in 154 ms and rendered imagery, route and
+  attribution. The [V1-D report](../docs/benchmarks/v1-d-reference-5480-20261129.md)
+  retains failed baseline runs, cache and sampler fixes, hashes and local raw
+  evidence paths. The 128 MiB shared runtime config is reproducible with
+  `tools/routing/prepare_reference_runtime_config.py`. V1-E remains gated by
+  V1-C notices/final artifact and review.
   Exact criteria, estimates and dependencies: [#81](https://github.com/Viet281101/qt-maps/issues/81),
   [PR #82](https://github.com/Viet281101/qt-maps/pull/82) (`In Progress`, P1,
   After Demo in Project #6), and `context/feature-specs/v1-linux-release-completion-plan.md`.
 
 ## Risks and decisions requiring the owner
 
-1. The i915 render-benchmark freeze remains in effect. The completed matrices
-   and direct-GPU visual review do not authorize a new benchmark, soak,
-   MapLibre/OpenGL investigation, or GPU configuration change.
+1. The owner lifted the i915 benchmark/soak freeze for V1-D on 2026-11-28.
+   Latitude 5480 remains the v1.0 reference; GPU configuration changes still
+   require separate evidence and review.
 2. Orthography is now provisioned from an owner-supplied local Sentinel-2 L2A
    scene. Credentials and raw source data remain outside Git; nationwide or
    higher-resolution coverage still needs a separate decision.

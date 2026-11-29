@@ -1,5 +1,6 @@
 #include <QCommandLineParser>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QGeoCoordinate>
 #include <QGuiApplication>
 #include <QImage>
@@ -302,6 +303,7 @@ private:
                             resize(QSize(1920, 1080));
                             capture(QStringLiteral("raster-route-1920x1080"), [this]() {
                                 mapReadyAttempts_ = 0;
+                                orthographySwitchTimer_.start();
                                 mapSource_->activateOrthography();
                                 waitForOrthography();
                             });
@@ -315,8 +317,14 @@ private:
     void waitForOrthography()
     {
         if (mapSource_->layerMode() == QLatin1String("orthography")) {
+            qInfo().noquote() << QStringLiteral("visual_review_orthography_mode_ms=%1")
+                                     .arg(orthographySwitchTimer_.elapsed());
             mapReadyAttempts_ = 0;
-            waitForMap([this](QObject *map) { captureOrthography(map); });
+            waitForMap([this](QObject *map) {
+                qInfo().noquote() << QStringLiteral("visual_review_orthography_settled_ms=%1")
+                                         .arg(orthographySwitchTimer_.elapsed());
+                captureOrthography(map);
+            });
             return;
         }
         if (mapSource_->layerMode() == QLatin1String("error") || ++mapReadyAttempts_ > 100) {
@@ -366,6 +374,7 @@ private:
     int mapReadyAttempts_ = 0;
     bool realRoute_ = false;
     bool reroutePending_ = false;
+    QElapsedTimer orthographySwitchTimer_;
 };
 
 } // namespace
