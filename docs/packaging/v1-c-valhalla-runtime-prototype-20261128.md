@@ -104,7 +104,13 @@ origin and rejects extra Valhalla binaries. Exact notices for all shipped
 binaries, especially MapLibre's selected build/license path, still require
 review before any public binary publication. The service-only build's lack of
 `librttopo` narrows this gate but does not close it.
-Its Ubuntu 26.04 dependency closure needs the target's `libczmq4` package
-(4.2.1-3build1 in the local smoke image); the container image and operator
-notes now name that prerequisite. No host or owner-machine system package
-was installed as part of this stage work.
+The clean Dell 7480 VM later showed that this service-only runtime also needs
+Ubuntu 26.04's `libprotobuf-lite32t64` package. `ldd` showed the missing
+`libprotobuf-lite.so.32` before installation and no missing libraries after
+the package was installed offline. The target now has `libczmq4`
+4.2.1-3build1 and `libprotobuf-lite32t64` 3.21.12-15ubuntu1.1. The
+container image and source operator notes name both prerequisites; the
+already-hashed internal archive's embedded notes name only `libczmq4`, so
+the [exact-candidate report](v1-c-service-only-candidate-20261129.md)
+records this supplement. Neither package was installed on the development
+host.

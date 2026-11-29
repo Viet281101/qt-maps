@@ -193,7 +193,11 @@ simulated presentation.
   128 MiB cache policy, and carries 1,037 staged hashes. Its exact archive
   passed offline Ubuntu 26.04 container extraction, real routes, GUI,
   60-second navigation replay and successful Valhalla re-route. The clean
-  offline Dell 7480 VM check of this **new** archive is in progress. Public
+  offline Dell 7480 VM passed archive/stage hashes, installer, FTS5, real
+  GUI route, raster/orthography/search, 4× replay, arrival, restart and a
+  60-second real Valhalla re-route. Its service also needed the previously
+  undocumented Ubuntu `libprotobuf-lite32t64` package, installed offline;
+  the tracked runbook now names it. Public
   binary upload stays disabled pending the [exact notice audit](../docs/packaging/v1-c-runtime-notice-inventory.md),
   especially MapLibre's selected build/license path and an upstream
   third-party notice file missing from this candidate. No real data or

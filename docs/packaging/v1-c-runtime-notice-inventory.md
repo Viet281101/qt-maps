@@ -78,8 +78,10 @@ replaces the wheel runtime with only `valhalla_service` and
 runtime inventory passed offline checks; the bundled `librttopo`, SpatiaLite,
 GEOS and other wheel libraries listed above are absent from this archive.
 Valhalla and prime_server source `COPYING` files are present. Ubuntu 26.04
-supplies `libczmq4` and its dependencies as system packages, with their
-copyright files on the target. This narrows the review to the binaries
+supplies `libczmq4`, `libprotobuf-lite32t64` and their dependencies as
+system packages, with their copyright files on the target. The clean VM
+found `libprotobuf-lite.so.32` missing until the package was installed
+offline. This narrows the review to the binaries
 actually in this archive and the packages required on the target. It does
 not establish that all notices are complete.
 
