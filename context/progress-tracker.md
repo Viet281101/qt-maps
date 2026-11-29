@@ -185,27 +185,19 @@ simulated presentation.
   remaining notice and clean-target GUI checks.
 - **Now — V1-C:** CI synthetic fixture and seven-day text provenance passed
   [run #46117342845](https://github.com/Viet281101/qt-maps/actions/runs/46117342845).
-  The owner approved a public runtime preview but binary upload is disabled
-  pending the [exact notice audit](../docs/packaging/v1-c-runtime-notice-inventory.md):
-  the wheel SBOM has no license fields and the staged Valhalla service directly
-  needs GPL-2+-claimed `librttopo`. Real data/graph stay local for direct owner
-  handoff. The 543,496,479-byte archive tied to `3016987` (SHA-256
-  `26cb328c7b670c888e03ab71310acf82f4843d5591e335152db47e612fec3f45`)
-  passed container smoke and, on 2026-11-28, a clean offline Ubuntu 26.04.1
-  Desktop VM on Dell 7480: 1,092 hashes, 9,094 FTS5 rows, national graph,
-  vector/raster/orthography/search, real 7,294 m/14-maneuver route, simulated
-  replay/arrival and restart. See the [Dell report](../docs/packaging/v1-c-dell-7480-vm-20261128.md).
-  V1-C functional target check passed; exact runtime distribution review and
-  final-commit artifact remain open. No real data or screenshots were uploaded.
-  A [separate Valhalla runtime prototype](../docs/packaging/v1-c-valhalla-runtime-prototype-20261128.md)
-  without data tools built on Ubuntu 26.04; its dependency closure omitted
-  SpatiaLite/librttopo and a national-graph route matched the pinned wheel.
-  A networkless QtMaps GUI substitution smoke also applied a real 7,294 m
-  route. A new local 1,258,749,140-byte stage contains the final V1-D app,
-  tuned config and only service/prime_server runtime files (1,037 hashes);
-  CLI archive smoke passed. GUI exposed an 18012/18002 port mismatch; a
-  corrected stage preserves the exact benchmarked app hash and uses 18002.
-  Final archive/GUI and notices remain open.
+  The owner approved public runtime preview but real data/graph remain local
+  for direct handoff. The original wheel archive passed clean offline Dell
+  7480 GUI/route/search/replay/arrival checks in the [prior VM report](../docs/packaging/v1-c-dell-7480-vm-20261128.md).
+  A new [service-only internal candidate](../docs/packaging/v1-c-service-only-candidate-20261129.md)
+  removes the wheel libraries, keeps the final V1-D measured executable and
+  128 MiB cache policy, and carries 1,037 staged hashes. Its exact archive
+  passed offline Ubuntu 26.04 container extraction, real routes, GUI,
+  60-second navigation replay and successful Valhalla re-route. The clean
+  offline Dell 7480 VM check of this **new** archive is in progress. Public
+  binary upload stays disabled pending the [exact notice audit](../docs/packaging/v1-c-runtime-notice-inventory.md),
+  especially MapLibre's selected build/license path and an upstream
+  third-party notice file missing from this candidate. No real data or
+  screenshots were uploaded.
 - **Passed locally — V1-D:** On owner-designated Latitude 5480, the final
   Release binary passed 30/30 locked matrix runs and all thresholds in a
   30-minute offline replay soak (PSS average 363.93 MiB, FPS 58.83). Direct

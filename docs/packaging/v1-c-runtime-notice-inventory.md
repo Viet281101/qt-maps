@@ -69,3 +69,29 @@ still contains the original wheel, so it is **not** a replacement distribution
 candidate. The internal graph-building wheel could remain separate. Any
 shipped replacement must remove unused wheel files, pass offline extraction
 and navigation smoke, and have complete binary notices reviewed.
+
+### Service-only candidate inventory — 2026-11-29
+
+The [new exact internal archive](v1-c-service-only-candidate-20261129.md)
+replaces the wheel runtime with only `valhalla_service` and
+`libprime_server.so.0`. Its 1,037 staged file hashes and two-file Valhalla
+runtime inventory passed offline checks; the bundled `librttopo`, SpatiaLite,
+GEOS and other wheel libraries listed above are absent from this archive.
+Valhalla and prime_server source `COPYING` files are present. Ubuntu 26.04
+supplies `libczmq4` and its dependencies as system packages, with their
+copyright files on the target. This narrows the review to the binaries
+actually in this archive and the packages required on the target. It does
+not establish that all notices are complete.
+
+Before a public runtime upload, review the exact MapLibre Qt/QML binary
+build and selected license path, its 279 staged runtime files and transitive
+components, and the corresponding source/relink information called for in
+`linux-dynamic-linking.md`. Recheck the exact executable and archive hashes
+after any packaging change. Keep the real-data archive internal even if a
+separate synthetic runtime preview is approved.
+The local MapLibre Native Qt `v3.0.0` checkout is at `d929c783737120787b43417d9ef05da88da75dfd`
+with `vendor/maplibre-native` at `0a4e5a4474b54a36ffbe331a0f058124b5a4783a`.
+Its 30,166-byte `vendor/maplibre-native/LICENSE.mbgl-core.md` contains
+upstream third-party notices, but that file is absent from this candidate's
+`LICENSES/MapLibre/` (which contains only the five top-level license texts).
+That omission is a concrete notice gap for any future public binary package.
