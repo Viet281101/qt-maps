@@ -71,6 +71,10 @@ These directories describe intended ownership. Application-code directories are 
   differ. Unit 13 resolves activated runtime paths with
   CLI overrides and selects the graph using an ignored app-owned copy of the
   approved loopback-only Valhalla configuration; its source stays untouched.
+  V1-C may stage a service-only Valhalla runtime built without data tools;
+  graph-building tools and the pyvalhalla wheel stay on the build host. The
+  installed stage must include the service's required prime_server library,
+  exact source notices, dependency closure and integrity hashes.
   The bundle resolver snapshots and validates metadata; existing component
   consumers validate their own data, keeping optional failures independent.
   Cancellable, independent local helpers resolve bundle/vector and routing

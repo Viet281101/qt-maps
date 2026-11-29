@@ -6,8 +6,10 @@ routing graph; it must not be uploaded to public CI or a public release.
 Keep it on the local machine and hand it directly to the project owner only.
 Verify the archive SHA-256 against the adjacent `SHA256SUMS` at handoff; do
 not copy it to a shared drive or remote artifact service.
-The position source remains simulated. The candidate has not passed the
-reference-laptop benchmark/soak gate and is not v1.0.
+The position source remains simulated. The owner-designated Latitude 5480
+benchmark and soak passed for the current PR binary, as recorded under
+`evidence/v1-d-reference-benchmark.md`. This archive is not v1.0: runtime
+notices and exact-archive clean-target review remain release gates.
 
 Verify the adjacent `SHA256SUMS` before extraction. Read `manifest.json` and
 `LICENSES/NOTICE`, then extract to a filesystem with enough space for both the

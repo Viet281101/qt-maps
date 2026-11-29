@@ -201,8 +201,9 @@ simulated presentation.
   without data tools built on Ubuntu 26.04; its dependency closure omitted
   SpatiaLite/librttopo and a national-graph route matched the pinned wheel.
   A networkless QtMaps GUI substitution smoke also applied a real 7,294 m
-  route. The original archive still contains the wheel, and final replacement
-  packaging, navigation replay and notice review remain open.
+  route. A new local 1,258,749,140-byte stage contains the final V1-D app,
+  tuned config and only service/prime_server runtime files (1,037 hashes);
+  final-commit archive, clean-target replay and notice review remain open.
 - **Passed locally — V1-D:** On owner-designated Latitude 5480, the final
   Release binary passed 30/30 locked matrix runs and all thresholds in a
   30-minute offline replay soak (PSS average 363.93 MiB, FPS 58.83). Direct

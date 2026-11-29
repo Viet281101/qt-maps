@@ -25,6 +25,15 @@ for name, expected in inner['review_files_sha256'].items():
     assert hashlib.sha256((root / name).read_bytes()).hexdigest() == expected, name
 assert hashlib.sha256((root / 'stage/metadata/SHA256SUMS').read_bytes()).hexdigest() == inner['stage_sha256s_sha256']
 assert hashlib.sha256((root / 'stage/app/qtmaps').read_bytes()).hexdigest() == inner['app_sha256']
+service = root / 'stage/runtime/valhalla/valhalla/bin/valhalla_service'
+assert hashlib.sha256(service.read_bytes()).hexdigest() == inner['valhalla_service_sha256']
+if inner['valhalla_runtime_origin'] == 'service-only-source-build':
+    assert (root / 'LICENSES/Valhalla-COPYING').is_file()
+    assert (root / 'LICENSES/prime_server-COPYING').is_file()
+    files = {str(path.relative_to(root / 'stage/runtime/valhalla'))
+             for path in (root / 'stage/runtime/valhalla').rglob('*') if path.is_file()}
+    assert files == {'valhalla/bin/valhalla_service',
+                     'pyvalhalla.libs/libprime_server.so.0'}, files
 assert (root / 'LICENSES/NOTICE').is_file()
 assert (root / 'operator/README.md').is_file()
 print('Candidate archive manifest, evidence, notices and app hash: passed')
