@@ -74,7 +74,11 @@ These directories describe intended ownership. Application-code directories are 
   V1-C may stage a service-only Valhalla runtime built without data tools;
   graph-building tools and the pyvalhalla wheel stay on the build host. The
   installed stage must include the service's required prime_server library,
-  exact source notices, dependency closure and integrity hashes.
+  exact source notices, dependency closure and integrity hashes. The archive
+  launcher exposes the staged Valhalla library directory through the child
+  process environment; system libraries remain Ubuntu 26.04 prerequisites.
+  The staged runtime config preserves the measured cache policy but selects
+  the app's default 18002 loopback port; the reference benchmark used 18012.
   The bundle resolver snapshots and validates metadata; existing component
   consumers validate their own data, keeping optional failures independent.
   Cancellable, independent local helpers resolve bundle/vector and routing

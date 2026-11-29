@@ -22,6 +22,13 @@ simulated replay, re-route and arrival. Retain the candidate manifest and
 smoke result with the exact source commit. The Ubuntu 26.04 container smoke
 checks the data and service path but does not replace GUI or performance proof.
 
+The service-only Valhalla build requires Ubuntu 26.04's `libczmq4` system
+package in addition to the existing Qt/MapLibre prerequisites. Check `ldd`
+on the installed service before launch; a missing dependency is a target
+prerequisite failure, not a route failure. The container smoke image includes
+this package. Its package notice is supplied by the target under
+`/usr/share/doc/libczmq4/copyright`.
+
 Full VM and nationwide evidence is copied under `evidence/`. License texts
 and draft notices are under `LICENSES/`; the exact runtime and transitive
 notice review remains a release gate.

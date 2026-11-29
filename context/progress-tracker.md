@@ -203,7 +203,9 @@ simulated presentation.
   A networkless QtMaps GUI substitution smoke also applied a real 7,294 m
   route. A new local 1,258,749,140-byte stage contains the final V1-D app,
   tuned config and only service/prime_server runtime files (1,037 hashes);
-  final-commit archive, clean-target replay and notice review remain open.
+  CLI archive smoke passed. GUI exposed an 18012/18002 port mismatch; a
+  corrected stage preserves the exact benchmarked app hash and uses 18002.
+  Final archive/GUI and notices remain open.
 - **Passed locally — V1-D:** On owner-designated Latitude 5480, the final
   Release binary passed 30/30 locked matrix runs and all thresholds in a
   30-minute offline replay soak (PSS average 363.93 MiB, FPS 58.83). Direct

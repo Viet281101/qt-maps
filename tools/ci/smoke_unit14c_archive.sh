@@ -42,7 +42,7 @@ test -f LICENSES/pyvalhalla-COPYING
 test -f stage/metadata/SHA256SUMS
 cd stage
 sha256sum -c metadata/SHA256SUMS >/dev/null
-export LD_LIBRARY_PATH="$PWD/runtime/maplibre/lib"
+export LD_LIBRARY_PATH="$PWD/runtime/maplibre/lib:$PWD/runtime/valhalla/pyvalhalla.libs"
 for elf in app/qtmaps runtime/maplibre/lib/libQMapLibre.so.3.0.0 \
     runtime/maplibre/plugins/geoservices/libqtgeoservices_maplibre.so \
     runtime/valhalla/valhalla/bin/valhalla_service; do

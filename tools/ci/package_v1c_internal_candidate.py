@@ -34,6 +34,7 @@ def main():
     parser.add_argument("--valhalla-metadata", type=pathlib.Path)
     parser.add_argument("--valhalla-source-copying", type=pathlib.Path)
     parser.add_argument("--prime-source-copying", type=pathlib.Path)
+    parser.add_argument("--expected-app-sha256")
     args = parser.parse_args()
     service_only = bool(args.valhalla_source_copying or args.prime_source_copying)
     if service_only == bool(args.valhalla_metadata) or (service_only and not
@@ -46,6 +47,14 @@ def main():
     stage = args.stage.resolve()
     if not (stage / "metadata/SHA256SUMS").is_file():
         parser.error("stage checksum manifest missing")
+    config = json.loads((stage / "generated/unit-04/valhalla/valhalla.json")
+                        .read_text(encoding="utf-8"))
+    if config["httpd"]["service"]["listen"] != "tcp://127.0.0.1:18002":
+        parser.error("staged Valhalla listen port must match the app's default 18002")
+    if service_only and not args.expected_app_sha256:
+        parser.error("service-only candidate requires the measured app SHA-256")
+    if args.expected_app_sha256 and digest(stage / "app/qtmaps") != args.expected_app_sha256:
+        parser.error("staged app does not match the measured binary SHA-256")
     subprocess.run(["sha256sum", "-c", "metadata/SHA256SUMS"], cwd=stage,
                    stdout=subprocess.DEVNULL, check=True)
     root = output / "root"

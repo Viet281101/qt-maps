@@ -75,17 +75,28 @@ are tracked in the [Latitude 5480 report](../benchmarks/v1-d-reference-5480-2026
 
 The final V1-D Release executable (SHA-256
 `116bc596f426f94963ee9c7afa2e9d88bcc0bd6c9490d2b9743a26d7f4c58511`)
-and the measured 128 MiB shared-cache config (SHA-256
-`6663ae932b52eb29cf0e2fa1ce556b70b241d28e82be80ae83a025a74ca81e31`)
+and the measured 128 MiB shared-cache policy
 were staged with the original protected real-data bundle and national graph.
 The new ignored local stage is 1,258,749,140 bytes with 1,037 hashed files.
 Its `runtime/valhalla` contains exactly two regular files:
 `valhalla/bin/valhalla_service` and
 `pyvalhalla.libs/libprime_server.so.0`. The latter directory name preserves
 the existing launcher layout; it contains no pyvalhalla wheel library set.
-The service/prime hashes match the prototype table above. The original
-1.5 GB stage and archive remain intact for comparison. This stage has not yet
-passed a clean-target run and has not been transferred or uploaded.
+The service/prime hashes match the prototype table above. The first stage
+copied the benchmark config listening on port 18012, while the installer
+launches the app at the default 18002. Its CLI routes passed, but GUI startup
+rejected graph selection with `Unsafe routing configuration or graph path`.
+A replacement stage uses the same cache policy and loopback port 18002
+(config SHA-256
+`f4a9ffbbfec0e6b6e8cb300280de55d0c3cdbc4e5049a90ad02ed0969b837080`).
+The candidate stage is rebuilt from the **exact V1-D measured executable**
+above; a normal rebuild after commit changes the embedded build ID and binary
+hash, so the internal packager requires an explicit expected app SHA-256.
+The corrected measured-binary stage has 1,037 files and 1,258,749,140 bytes;
+its `metadata/SHA256SUMS` SHA-256 is
+`bc45d136d597b9e947069c1379e7b35eca83863c00e0567ddbd94289ebaaee9e`.
+The original 1.5 GB wheel stage and archive remain intact for comparison.
+Neither service-only stage has been transferred or uploaded.
 
 The local internal candidate packager now accepts Valhalla and prime_server
 source `COPYING` files for this service-only branch, records the runtime
@@ -93,3 +104,7 @@ origin and rejects extra Valhalla binaries. Exact notices for all shipped
 binaries, especially MapLibre's selected build/license path, still require
 review before any public binary publication. The service-only build's lack of
 `librttopo` narrows this gate but does not close it.
+Its Ubuntu 26.04 dependency closure needs the target's `libczmq4` package
+(4.2.1-3build1 in the local smoke image); the container image and operator
+notes now name that prerequisite. No host or owner-machine system package
+was installed as part of this stage work.

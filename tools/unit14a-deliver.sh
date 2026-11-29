@@ -102,7 +102,7 @@ install)
     cp -a "$stage" "$dest"
     (cd "$dest" && sha256sum -c metadata/SHA256SUMS >/dev/null) || die 'installed checksum failed'
     app="$dest/app/qtmaps"
-    export LD_LIBRARY_PATH="$dest/runtime/maplibre/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    export LD_LIBRARY_PATH="$dest/runtime/maplibre/lib:$dest/runtime/valhalla/pyvalhalla.libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
     export QT_PLUGIN_PATH="$dest/runtime/maplibre/plugins:/usr/lib/x86_64-linux-gnu/qt5/plugins"
     export QML2_IMPORT_PATH="$dest/runtime/maplibre/qml:/usr/lib/x86_64-linux-gnu/qt5/qml"
     export QT_QPA_PLATFORM=offscreen
@@ -164,7 +164,7 @@ print('Rollback versions:', old_bundle['bundle_id'], old_raster['package_id'], o
 PY
     proof="$dest/metadata/rollback-two-version"
     [[ ! -e "$proof" ]] || die "rollback proof already exists: $proof"
-    export LD_LIBRARY_PATH="$dest/runtime/maplibre/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    export LD_LIBRARY_PATH="$dest/runtime/maplibre/lib:$dest/runtime/valhalla/pyvalhalla.libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
     export QT_PLUGIN_PATH="$dest/runtime/maplibre/plugins:/usr/lib/x86_64-linux-gnu/qt5/plugins"
     export QML2_IMPORT_PATH="$dest/runtime/maplibre/qml:/usr/lib/x86_64-linux-gnu/qt5/qml"
     export QT_QPA_PLATFORM=offscreen
@@ -191,7 +191,7 @@ run)
     dest="$(realpath -- "$1")"; [[ -x "$dest/app/qtmaps" ]] || die 'installed app missing'
     [[ -z "$(ip -4 route show default)" && -z "$(ip -6 route show default)" ]] || die 'VM has a default route'
     export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
-    export LD_LIBRARY_PATH="$dest/runtime/maplibre/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    export LD_LIBRARY_PATH="$dest/runtime/maplibre/lib:$dest/runtime/valhalla/pyvalhalla.libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
     export QT_PLUGIN_PATH="$dest/runtime/maplibre/plugins:/usr/lib/x86_64-linux-gnu/qt5/plugins"
     export QML2_IMPORT_PATH="$dest/runtime/maplibre/qml:/usr/lib/x86_64-linux-gnu/qt5/qml"
     cd "$dest"

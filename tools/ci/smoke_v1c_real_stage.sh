@@ -11,7 +11,7 @@ cd "$stage"
 sha256sum -c metadata/SHA256SUMS >/dev/null
 bash "$installer" install "$stage" /proof/installed
 
-export LD_LIBRARY_PATH=/proof/installed/runtime/maplibre/lib
+export LD_LIBRARY_PATH=/proof/installed/runtime/maplibre/lib:/proof/installed/runtime/valhalla/pyvalhalla.libs
 export QT_PLUGIN_PATH=/proof/installed/runtime/maplibre/plugins:/usr/lib/x86_64-linux-gnu/qt5/plugins
 export QML2_IMPORT_PATH=/proof/installed/runtime/maplibre/qml:/usr/lib/x86_64-linux-gnu/qt5/qml
 export QT_QPA_PLATFORM=offscreen

@@ -12,7 +12,7 @@ xvfb_pid=$!
 trap 'kill "$xvfb_pid" 2>/dev/null || true' EXIT
 sleep 2
 export DISPLAY=:99 QT_QPA_PLATFORM=xcb LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
-export LD_LIBRARY_PATH=/proof/installed/runtime/maplibre/lib
+export LD_LIBRARY_PATH=/proof/installed/runtime/maplibre/lib:/proof/installed/runtime/valhalla/pyvalhalla.libs
 export QT_PLUGIN_PATH=/proof/installed/runtime/maplibre/plugins:/usr/lib/x86_64-linux-gnu/qt5/plugins
 export QML2_IMPORT_PATH=/proof/installed/runtime/maplibre/qml:/usr/lib/x86_64-linux-gnu/qt5/qml
 cd /proof/installed
