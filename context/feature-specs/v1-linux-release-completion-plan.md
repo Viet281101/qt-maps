@@ -20,9 +20,9 @@ The V1-A route matrix is frozen before building the nationwide graph: Hanoi–Ha
 
 `V1-A → V1-B → V1-D → V1-E` is the sequential dependency chain. V1-C may start beside V1-A, but it must also finish before V1-E and cannot publish an artifact until distribution and acceptance evidence are settled. Unit 14A/14C remain completed; their Hanoi real-data VM and synthetic CI fixture prove different things. Bounded Hanoi search/orthography and simulated GPS can be stated as release limits. Native Windows support and the company-laptop trial remain after v1.0 and require a CI-produced Windows artifact if commissioned.
 
-Remaining owner decision: actual submission/review date. The owner lifted the i915 benchmark/soak freeze on 2026-11-28 and confirmed Latitude 5480 remains the reference. The national graph fit the development host; the runtime-preview permission, seven-day retention and direct local owner handoff are recorded below. Exact binary notices still require verification. A failed locked performance threshold requires remediation or an explicit release-scope decision before tagging.
+Remaining owner decision: actual submission/review date. The owner lifted the i915 benchmark/soak freeze on 2026-11-28 and confirmed Latitude 5480 remains the reference. The national graph fit the development host; the runtime-preview permission, seven-day retention and direct local owner handoff are recorded below. The owner approved the synthetic candidate's exact NOTICE, LGPL-3.0 path and source bundle on 2026-12-02. Hosted CI and final-binary evidence remain. A failed locked performance threshold requires remediation or an explicit release-scope decision before tagging.
 
-V1-C decisions recorded on 2026-11-27: the owner permits a public CI preview containing runtime and synthetic fixture data, retained for seven days within GitHub defaults. Real datasets and the graph stay local for direct handoff to the project owner only, with checksum verification; no shared drive or remote artifact service. Final transitive notices and release review date remain open. This approval does not make the synthetic preview a v1.0 release.
+V1-C decisions recorded on 2026-11-27 and 2026-12-02: the owner permits a public CI preview containing runtime and synthetic fixture data, retained for seven days within GitHub defaults, and approved its NOTICE/LGPL-3.0/source bundle. Real datasets and the graph stay local for direct handoff to the project owner only, with checksum verification; no shared drive or remote artifact service. This approval does not make the synthetic preview a v1.0 release.
 
 ## Risks, highest first
 
@@ -30,6 +30,6 @@ V1-C decisions recorded on 2026-11-27: the owner permits a public CI preview con
 | --- | --- |
 | A later binary or data change may invalidate the passed i915 measurements. | Retain V1-D's exact app/config hashes and rerun the affected matrix/soak before tagging if the executable or runtime changes. |
 | Nationwide graph build may exceed available RAM/disk/time or reveal route-quality gaps. | Measure preflight and build resources; keep original PBF and record failures before choosing a larger host. |
-| Exact runtime and transitive notices remain unreviewed. | Reconcile the packaged binaries with licenses/notices before public binary upload or release. |
+| A final CI build may differ from the locally reviewed runtime inventory. | Reconcile its packaged ELF hashes, license texts and source snapshots before release. |
 | Real-route replay may expose guidance or re-route defects not seen with Hanoi/fixtures. | Verify several real routes and separate service, UI and replay failures. |
 | Ubuntu ABI or clean-target drift may break the release candidate. | Pin Ubuntu 26.04 and repeat archive extraction/offline smoke on a clean target. |

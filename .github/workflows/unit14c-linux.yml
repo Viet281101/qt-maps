@@ -14,7 +14,7 @@ jobs:
   linux-26:
     name: Release build, tests and isolated fixture smoke
     runs-on: ubuntu-26.04
-    timeout-minutes: 90
+    timeout-minutes: 180
     env:
       QT_QPA_PLATFORM: offscreen
       QT_QUICK_BACKEND: software
@@ -34,7 +34,7 @@ jobs:
           test "$(getconf GNU_LIBC_VERSION)" = "glibc 2.43"
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            cmake ninja-build ccache g++ git curl xz-utils osmium-tool \
+            cmake ninja-build ccache g++ binutils git curl xz-utils zstd osmium-tool \
             qtbase5-dev qtdeclarative5-dev qtlocation5-dev qtpositioning5-dev \
             qttools5-dev-tools \
             qtbase5-private-dev qtdeclarative5-private-dev libicu-dev \
@@ -93,70 +93,69 @@ jobs:
           site="$(generated/ci/valhalla-venv/bin/python -c 'import site; print(site.getsitepackages()[0])')"
           generated/ci/valhalla-venv/bin/python tools/ci/make_unit14_fixture.py \
             --output generated/ci/fixture --valhalla-site "$site"
+          python tools/routing/prepare_reference_runtime_config.py \
+            --base-config generated/ci/fixture/graph-build/valhalla.json \
+            --output generated/ci/fixture/graph-build/runtime-18002.json --port 18002
           pbf_sha="$(sha256sum generated/ci/fixture/graph-build/synthetic-ci.osm.pbf | cut -d' ' -f1)"
           ./tools/unit14a-deliver.sh prepare generated/ci/stage \
             build-qt515/qtmaps generated/ci/maplibre-install "$site" \
-            generated/ci/fixture/graph-build/valhalla.json \
+            generated/ci/fixture/graph-build/runtime-18002.json \
             generated/ci/fixture/vector generated/ci/fixture/raster \
             generated/ci/fixture/search - generated/ci/fixture/graph-build/tiles \
             ci-synthetic-fixture "$pbf_sha" ci-synthetic-graph
 
-      - name: Package short-lived CI fixture artifact and notices
+      - name: Build pinned service-only runtime and replace the wheel stage
         run: |
           set -euo pipefail
-          root=generated/ci/artifact-root
-          out=generated/ci/artifact-output
-          mkdir -p "$root/LICENSES/MapLibre" "$root/operator" "$root/evidence" "$out"
-          cp -al generated/ci/stage "$root/stage"
-          cp tools/unit14a-deliver.sh "$root/install.sh"
-          cp docs/packaging/linux-v1-operator.md "$root/operator/README.md"
-          cp docs/rehearsal/unit-14a-7480-vm-results.md "$root/evidence/unit-14a-real-hanoi.md"
-          cp docs/routing/v1-a-national-graph-20261126.md "$root/evidence/v1-a-national-graph.md"
-          cp docs/routing/v1-b-real-route-replay-20261126.md "$root/evidence/v1-b-real-route-replay.md"
-          cp LICENSE "$root/LICENSES/QtMaps-MIT.txt"
-          cp -a generated/ci/maplibre-src/LICENSES/. "$root/LICENSES/MapLibre/"
-          site="$(generated/ci/valhalla-venv/bin/python -c 'import site; print(site.getsitepackages()[0])')"
-          cp "$site/pyvalhalla-3.9.1.dist-info/licenses/COPYING" "$root/LICENSES/pyvalhalla-COPYING"
-          cp "$site/pyvalhalla-3.9.1.dist-info/sboms/auditwheel.cdx.json" "$root/LICENSES/pyvalhalla-auditwheel.cdx.json"
-          cat > "$root/LICENSES/NOTICE" <<'EOF'
-          CI fixture only; not a v1.0 release. Qt 5.15.18 and fonts are supplied
-          by Ubuntu 26.04 packages and their notices remain in /usr/share/doc.
-          MapLibre and pyvalhalla notices are included here for review.
-          The map package contract's OSM attribution field is required by the
-          current validator; map pixels and places in this artifact are synthetic.
-          No Copernicus imagery or protected Hanoi data is included.
-          Third-party wheel library notice review remains open before release.
-          EOF
-          python - "$root/manifest.json" <<'PY'
-          import hashlib, json, os, pathlib, subprocess, sys
-          root = pathlib.Path(sys.argv[1])
-          files = ['operator/README.md', 'evidence/unit-14a-real-hanoi.md',
-                   'evidence/v1-a-national-graph.md', 'evidence/v1-b-real-route-replay.md']
-          review = {name: hashlib.sha256((root.parent / name).read_bytes()).hexdigest()
-                    for name in files}
-          root.write_text(json.dumps({
-              "kind": "synthetic-ci-fixture",
-              "publication_status": "review-only; binary upload awaits runtime notice review",
-              "artifact_retention_days": 7,
-              "target": "ubuntu-26.04-x86_64",
-              "source_commit": os.environ["GITHUB_SHA"],
-              "qt": subprocess.check_output(["/usr/bin/qmake", "-query", "QT_VERSION"], text=True).strip(),
-              "maplibre_native_qt": "3.0.0",
-              "valhalla": "3.9.1",
-              "search_rows": 1,
-              "orthography": "omitted",
-              "real_hanoi_proof": "PR #73 VM report; not this fixture",
-              "benchmark": "none",
-              "review_files_sha256": review,
-          }, indent=2) + "\n")
-          PY
-          archive=qtmaps-unit14c-linux-26.04-fixture.tar.gz
-          tar --sort=name --owner=0 --group=0 --numeric-owner \
-            --mtime="@$(git show -s --format=%ct HEAD)" -C "$root" -cf - . \
-            | gzip -n > "$out/$archive"
-          cp "$root/manifest.json" "$out/manifest.json"
-          (cd "$out" && sha256sum "$archive" manifest.json > SHA256SUMS)
-          du -h "$out/$archive"
+          git clone --depth 1 --recurse-submodules --shallow-submodules --branch 0.7.2 \
+            https://github.com/kevinkreiser/prime_server.git generated/ci/prime_server
+          git clone --depth 1 --recurse-submodules --shallow-submodules --branch 3.9.1 \
+            https://github.com/valhalla/valhalla.git generated/ci/valhalla
+          test "$(git -C generated/ci/prime_server rev-parse HEAD)" = 77e61628d78e97ce59eea6e1eeb254d1e68edcb6
+          test "$(git -C generated/ci/valhalla rev-parse HEAD)" = bafb69902220615a48307d5c790fb6c943802ba4
+          test "$(git -C generated/ci/maplibre-src/vendor/maplibre-native rev-parse HEAD)" = 0a4e5a4474b54a36ffbe331a0f058124b5a4783a
+          mkdir -p generated/ci/docker-context/prime_server generated/ci/docker-context/valhalla
+          tar --exclude-vcs -C generated/ci/prime_server -cf - . \
+            | tar -xf - -C generated/ci/docker-context/prime_server
+          tar --exclude-vcs -C generated/ci/valhalla -cf - . \
+            | tar -xf - -C generated/ci/docker-context/valhalla
+          docker build -f tools/ci/v1c-service-runtime.Dockerfile \
+            -t qtmaps-v1c-service-build generated/ci/docker-context
+          mkdir -p generated/ci/service-only
+          docker run --rm --mount type=bind,src="$PWD/generated/ci/service-only",dst=/export \
+            qtmaps-v1c-service-build bash -c \
+            'cp /build/valhalla/valhalla_service /export/valhalla_service && cp /build/prime/libprime_server.so.0.7.2 /export/libprime_server.so.0'
+          python tools/ci/make_service_only_stage.py generated/ci/stage \
+            generated/ci/service-only/valhalla_service \
+            generated/ci/service-only/libprime_server.so.0
+          (cd generated/ci/stage && sha256sum -c metadata/SHA256SUMS >/dev/null)
+
+      - name: Package source-backed synthetic candidate and exact notices
+        run: |
+          set -euo pipefail
+          mkdir -p generated/ci/sources
+          for item in \
+            maplibre-native-qt:generated/ci/maplibre-src \
+            maplibre-native-core:generated/ci/maplibre-src/vendor/maplibre-native \
+            valhalla:generated/ci/valhalla \
+            prime_server:generated/ci/prime_server; do
+            name="${item%%:*}"
+            path="${item#*:}"
+            if [[ "$name" != maplibre-native-qt ]]; then
+              tar --exclude-vcs -C "$path" -cf - . \
+                | zstd -q -T2 -o "generated/ci/sources/$name.tar.zst"
+            else
+              git -C "$path" archive --format=tar HEAD \
+                | zstd -q -T2 -o "generated/ci/sources/$name.tar.zst"
+            fi
+          done
+          python tools/ci/package_v1c_synthetic_candidate.py \
+            --stage generated/ci/stage --output generated/ci/artifact-output \
+            --maplibre-source generated/ci/maplibre-src \
+            --valhalla-source generated/ci/valhalla \
+            --prime-source generated/ci/prime_server \
+            --sources generated/ci/sources
+          du -h generated/ci/artifact-output/*.tar.zst
 
       - name: Smoke extracted artifact in clean, networkless Ubuntu 26.04
         run: |
@@ -165,15 +164,16 @@ jobs:
             -t qtmaps-unit14c-runtime .
           docker run --rm --network none --cap-drop ALL \
             --mount type=bind,src="$PWD/generated/ci/artifact-output",dst=/input,readonly \
-            --mount type=bind,src="$PWD/tools/ci/smoke_unit14c_archive.sh",dst=/smoke.sh,readonly \
+            --mount type=bind,src="$PWD/tools/ci/smoke_v1c_synthetic_archive.sh",dst=/smoke.sh,readonly \
             qtmaps-unit14c-runtime bash /smoke.sh \
-            /input/qtmaps-unit14c-linux-26.04-fixture.tar.gz /input/SHA256SUMS
+            /input/qtmaps-v1-candidate-linux-x86_64-synthetic.tar.zst /input/SHA256SUMS
 
-      - name: Retain text provenance for seven days
+      - name: Retain approved synthetic candidate for seven days
         uses: actions/upload-artifact@v4
         with:
-          name: qtmaps-unit14c-linux-26.04-provenance
+          name: qtmaps-v1-candidate-linux-x86_64-synthetic
           path: |
+            generated/ci/artifact-output/qtmaps-v1-candidate-linux-x86_64-synthetic.tar.zst
             generated/ci/artifact-output/manifest.json
             generated/ci/artifact-output/SHA256SUMS
           retention-days: 7

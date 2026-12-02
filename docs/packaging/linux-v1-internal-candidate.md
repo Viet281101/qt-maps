@@ -22,13 +22,20 @@ simulated replay, re-route and arrival. Retain the candidate manifest and
 smoke result with the exact source commit. The Ubuntu 26.04 container smoke
 checks the data and service path but does not replace GUI or performance proof.
 
-The service-only Valhalla build requires Ubuntu 26.04's `libczmq4` and
-`libprotobuf-lite32t64` system packages in addition to the existing
+The service-only Valhalla build requires Ubuntu 26.04's `libczmq4`,
+`libprotobuf-lite32t64` and `libcurl4t64` system packages in addition to the existing
 Qt/MapLibre prerequisites. Check `ldd` on the installed service before
 launch; a missing dependency is a target prerequisite failure, not a route
 failure. The container smoke image includes these packages. Their notices
 are supplied by the target under `/usr/share/doc/<package>/copyright`.
 
 Full VM and nationwide evidence is copied under `evidence/`. License texts
-and draft notices are under `LICENSES/`; the exact runtime and transitive
-notice review remains a release gate.
+and owner-reviewed notices are under `LICENSES/`; four complete corresponding
+source snapshots are under `sources/`. Reconstruct MapLibre Qt by unpacking
+`maplibre-native-qt.tar.zst` and then unpacking
+`maplibre-native-core.tar.zst` under `vendor/maplibre-native/`. Unpack the
+Valhalla and prime_server snapshots as sibling source trees and build them
+with the CI Dockerfile at the manifest's source commit. The dynamic library
+paths in `install.sh run` permit a local ABI-compatible replacement in a
+copied installation after updating its staged checksums. The real-data
+archive remains restricted to direct owner handoff.

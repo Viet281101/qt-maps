@@ -97,3 +97,21 @@ Its 30,166-byte `vendor/maplibre-native/LICENSE.mbgl-core.md` contains
 upstream third-party notices, but that file is absent from this candidate's
 `LICENSES/MapLibre/` (which contains only the five top-level license texts).
 That omission is a concrete notice gap for any future public binary package.
+
+### Synthetic source-backed rehearsal — 2026-12-02
+
+The [new local rehearsal](v1-c-synthetic-candidate-20261202.md) includes the
+previously missing core third-party notice, all five top-level MapLibre
+license texts, core license, Valhalla/prime_server source notices and four
+source snapshots with required build submodules. Its stage has only the 11
+expected ELF paths and the two expected Valhalla runtime files; `readelf`
+rejects the unwanted wheel geospatial dependencies. Ubuntu 26.04 system
+packages supply Qt, fonts, `libczmq4`, `libprotobuf-lite32t64` and
+`libcurl4t64`; the clean container first exposed the missing curl package.
+The exact archive passed networkless software smoke. This closes the
+identified *missing-file* gap for the new synthetic candidate, not for the
+historical protected internal archive. The owner reviewed and approved the
+NOTICE, LGPL-3.0 path and source bundle on 2026-12-02. CI may upload only
+this synthetic candidate after exact archive smoke, with seven-day
+retention. The real-data archive stays private; v1.0 still needs the final
+binary, hardware and clean-target gates.

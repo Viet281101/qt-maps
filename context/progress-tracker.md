@@ -183,25 +183,18 @@ simulated presentation.
   Hanoi was used for GUI review within detailed map coverage. This is not
   benchmark evidence. Next: V1-C release candidate preparation and its
   remaining notice and clean-target GUI checks.
-- **Now — V1-C:** CI synthetic fixture and seven-day text provenance passed
-  [run #46117342845](https://github.com/Viet281101/qt-maps/actions/runs/46117342845).
-  The owner approved public runtime preview but real data/graph remain local
-  for direct handoff. The original wheel archive passed clean offline Dell
-  7480 GUI/route/search/replay/arrival checks in the [prior VM report](../docs/packaging/v1-c-dell-7480-vm-20261128.md).
-  A new [service-only internal candidate](../docs/packaging/v1-c-service-only-candidate-20261129.md)
-  removes the wheel libraries, keeps the final V1-D measured executable and
-  128 MiB cache policy, and carries 1,037 staged hashes. Its exact archive
-  passed offline Ubuntu 26.04 container extraction, real routes, GUI,
-  60-second navigation replay and successful Valhalla re-route. The clean
-  offline Dell 7480 VM passed archive/stage hashes, installer, FTS5, real
-  GUI route, raster/orthography/search, 4× replay, arrival, restart and a
-  60-second real Valhalla re-route. Its service also needed the previously
-  undocumented Ubuntu `libprotobuf-lite32t64` package, installed offline;
-  the tracked runbook now names it. Public
-  binary upload stays disabled pending the [exact notice audit](../docs/packaging/v1-c-runtime-notice-inventory.md),
-  especially MapLibre's selected build/license path and an upstream
-  third-party notice file missing from this candidate. No real data or
-  screenshots were uploaded.
+- **Now — V1-C:** The earlier [service-only internal archive](../docs/packaging/v1-c-service-only-candidate-20261129.md)
+  passed offline container and clean Dell 7480 VM real-data GUI/navigation
+  checks with the exact V1-D measured app. A refreshed local archive now
+  includes the missing MapLibre notice, source snapshots and corrected
+  Ubuntu dependencies; exact archive/stage hashes and two real routes passed
+  networkless container smoke. The [synthetic rehearsal](../docs/packaging/v1-c-synthetic-candidate-20261202.md)
+  passed offline archive smoke. The owner approved its NOTICE, LGPL-3.0 path,
+  source bundle and seven-day public CI preview on 2026-12-02. Hosted CI and
+  final candidate review remain; real data/graph stay local for direct owner
+  handoff. The pinned service-only source recipe reproduced both audited
+  binary hashes and the public packager rejected a real-data stage. See the
+  [notice inventory](../docs/packaging/v1-c-runtime-notice-inventory.md).
 - **Passed locally — V1-D:** On owner-designated Latitude 5480, the final
   Release binary passed 30/30 locked matrix runs and all thresholds in a
   30-minute offline replay soak (PSS average 363.93 MiB, FPS 58.83). Direct
@@ -227,8 +220,8 @@ simulated presentation.
    coverage or package expansion requires a separate decision.
 4. The national graph build fits this host. The owner approved a public
    synthetic runtime preview with seven-day retention and internal real-data
-   handoff to the owner only. Final runtime notices and release
-   review date still need decisions/checks.
+   handoff to the owner only. The owner approved the synthetic candidate's
+   runtime notices and source on 2026-12-02; final CI and release gates remain.
 
 ## Working rules
 
