@@ -192,6 +192,9 @@ private slots:
         const auto during = ProcessTreeSampler::readProc();
         const QList<qint64> descendants = ProcessTreeSampler::descendantPids(rootPid, during);
         const bool childFound = descendants.contains(childPid);
+        QString treeError;
+        const auto directTree = ProcessTreeSampler::readProcForTree(rootPid, &treeError);
+        const bool directChildFound = directTree.contains(childPid);
         child.terminate();
         QVERIFY(child.waitForFinished());
         QVERIFY2(
@@ -205,10 +208,10 @@ private slots:
                     .arg(during.contains(childPid))
                     .arg(during.value(childPid).parentPid)
                     .arg(during.size())));
-        QTRY_VERIFY_WITH_TIMEOUT(
-            !ProcessTreeSampler::descendantPids(rootPid, ProcessTreeSampler::readProc())
-                 .contains(childPid),
-            1000);
+        QVERIFY2(directChildFound, qPrintable(treeError));
+        QCOMPARE(directTree.value(childPid).parentPid, rootPid);
+        QTRY_VERIFY_WITH_TIMEOUT(!ProcessTreeSampler::readProcForTree(rootPid).contains(childPid),
+                                 1000);
     }
 
     void livePssRollupIsReadableForCurrentProcess()

@@ -153,8 +153,53 @@ QHash<qint64, ProcessSnapshot> ProcessTreeSampler::readProc(QString *errorMessag
 QHash<qint64, ProcessSnapshot> ProcessTreeSampler::readProcForTree(qint64 rootPid,
                                                                    QString *errorMessage)
 {
-    QString scanError;
-    QHash<qint64, ProcessSnapshot> snapshots = readProc(&scanError);
+    QHash<qint64, ProcessSnapshot> snapshots;
+    QList<qint64> pending{rootPid};
+    QSet<qint64> visited;
+    bool childrenUnavailable = false;
+    for (int index = 0; index < pending.size() && !childrenUnavailable; ++index) {
+        const qint64 pid = pending.at(index);
+        if (visited.contains(pid)) {
+            continue;
+        }
+        visited.insert(pid);
+        ProcessSnapshot snapshot;
+        QString statFailure;
+        if (!readStatSnapshot(pid, &snapshot, &statFailure)) {
+            if (pid == rootPid && errorMessage) {
+                *errorMessage = statFailure;
+            }
+            continue;
+        }
+        if (pid != rootPid && !snapshots.contains(snapshot.parentPid)) {
+            continue; // The child exited or was reparented while traversing.
+        }
+        snapshots.insert(pid, snapshot);
+        const QDir tasks(QStringLiteral("/proc/%1/task").arg(pid));
+        const QStringList threadIds = tasks.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+        if (threadIds.isEmpty()) {
+            childrenUnavailable = true;
+            break;
+        }
+        for (const QString &threadId : threadIds) {
+            QFile children(QStringLiteral("/proc/%1/task/%2/children").arg(pid).arg(threadId));
+            if (!children.open(QIODevice::ReadOnly | QIODevice::Text)) {
+                childrenUnavailable = true;
+                break;
+            }
+            const QList<QByteArray> ids = children.readAll().simplified().split(' ');
+            for (const QByteArray &id : ids) {
+                bool ok = false;
+                const qint64 childPid = id.toLongLong(&ok);
+                if (ok && childPid > 0 && !visited.contains(childPid)) {
+                    pending.append(childPid);
+                }
+            }
+        }
+    }
+    if (childrenUnavailable) {
+        snapshots = readProc(errorMessage);
+    }
     const QList<qint64> treePids = descendantPids(rootPid, snapshots);
     QString firstDetailFailure;
     for (qint64 pid : treePids) {
@@ -170,7 +215,9 @@ QHash<qint64, ProcessSnapshot> ProcessTreeSampler::readProcForTree(qint64 rootPi
         }
     }
     if (!snapshots.contains(rootPid) && errorMessage) {
-        *errorMessage = firstDetailFailure.isEmpty() ? scanError : firstDetailFailure;
+        if (!firstDetailFailure.isEmpty()) {
+            *errorMessage = firstDetailFailure;
+        }
     }
     return snapshots;
 }

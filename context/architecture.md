@@ -59,7 +59,7 @@ These directories describe intended ownership. Application-code directories are 
   its local URL token deterministically; the synthetic vector fixture neither
   defines nor emits the product style.
 - **Raster MBTiles**: ignored immutable `data/raster-packages/hanoi-raster-<yyyymmdd>-v3-r*/` packages contain locally rendered PNG tiles plus a checksummed manifest. The runtime binds raster to the exact active vector manifest SHA-256 and data version as well as the map-package schema, style contract/revision, source PBF checksum, bounds, and zoom range; incompatible packages are rejected and regenerated with the matching vector package.
-- **Routing graph**: generated Valhalla graph tiles, versioned by source extract and build configuration outside Git.
+- **Routing graph**: generated Valhalla graph tiles, versioned by source extract and build configuration outside Git. The V1-D reference runtime uses a separate, hashed Valhalla config with a 128 MiB shared LRU tile cache; changing cache policy must preserve the frozen V1-A route results and repeat the locked benchmark gates. The graph tiles and private runtime config remain outside Git.
 - **Place-search database**: ignored, versioned Hanoi SQLite/FTS5 packages under `data/search-packages/`, with provenance, attribution and checksums; opened read-only after validation. Broader coverage remains unapproved.
 - **Orthography files or tiles**: bounded by the agreed region, zoom range, license, and attribution requirements.
 - **Local package delivery**: an operator-provisioned, versioned bundle outside
@@ -71,6 +71,14 @@ These directories describe intended ownership. Application-code directories are 
   differ. Unit 13 resolves activated runtime paths with
   CLI overrides and selects the graph using an ignored app-owned copy of the
   approved loopback-only Valhalla configuration; its source stays untouched.
+  V1-C may stage a service-only Valhalla runtime built without data tools;
+  graph-building tools and the pyvalhalla wheel stay on the build host. The
+  installed stage must include the service's required prime_server library,
+  exact source notices, dependency closure and integrity hashes. The archive
+  launcher exposes the staged Valhalla library directory through the child
+  process environment; system libraries remain Ubuntu 26.04 prerequisites.
+  The staged runtime config preserves the measured cache policy but selects
+  the app's default 18002 loopback port; the reference benchmark used 18012.
   The bundle resolver snapshots and validates metadata; existing component
   consumers validate their own data, keeping optional failures independent.
   Cancellable, independent local helpers resolve bundle/vector and routing
@@ -138,7 +146,7 @@ Large generated datasets, caches, routing graphs, and third-party artifacts must
 - Service endpoints default to loopback-only access unless a later requirement explicitly changes this boundary.
 - Thread and worker counts must be configurable and conservatively limited for the two-core/four-thread reference CPU.
 - Performance totals include the main process and every child service started by it. In-process tile-service work is naturally included in the app process.
-- Unit 02 performance collection uses bounded GUI-thread frame counters plus a dedicated worker thread for `/proc` enumeration, parsing, directory creation, and CSV writes. `PerformanceMonitor` owns the worker, requests cancellation, flushes output, and performs a bounded shutdown.
+- Unit 02 performance collection uses bounded GUI-thread frame counters plus a dedicated worker thread for `/proc` process-tree traversal, parsing, directory creation, and CSV writes. On Linux the worker reads the root's task children recursively and falls back to full `/proc` enumeration if that interface is unavailable. `PerformanceMonitor` owns the worker, requests cancellation, flushes output, and performs a bounded shutdown.
 - Unit 06 preserves aggregate `qtmaps-perf-v3` and adds a separate detailed
   process CSV. Fast CPU/RSS/thread sampling defaults to 500 ms; slower PSS
   sampling reads `smaps_rollup` every 2,000 ms and degrades visibly when it is
@@ -150,7 +158,7 @@ Large generated datasets, caches, routing graphs, and third-party artifacts must
 
 ## Invariants
 
-1. Production configuration targets Qt 5.15.13 and dynamically linked MapLibre Native Qt v3.0.0. Qt 5.13.2 remains an explicit comparison configuration and must not constrain new production behavior unless the owner reverses the baseline decision.
+1. Production configuration targets Qt 5.15.18 and dynamically linked MapLibre Native Qt v3.0.0. Qt 5.15.13 remains an explicit comparison configuration and must not constrain new production behavior unless the owner reverses the baseline decision.
 2. The UI thread must never perform blocking routing, network, database, filesystem, or child-process waits.
 3. The agreed demo must operate fully offline after its required datasets have been provisioned.
 4. Only Release builds may produce performance results presented as project benchmarks.
