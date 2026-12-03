@@ -3,6 +3,7 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -72,6 +73,24 @@ def check_runtime_handoff(app: Path, environment: dict[str, str], root: Path):
         if f"vector= {override}" not in log or f"raster= {bundle / 'raster'}" not in log or \
            f"search= {bundle / 'search'}" not in log:
             raise SystemExit(f"bundle/CLI startup paths are incorrect: {log}")
+        if "orthography= <none>" not in log or result.returncode != 0:
+            raise SystemExit(f"optional orthography or startup exit is incorrect: {log}")
+
+        (bundle / "bundle.json").write_text("{}", encoding="utf-8")
+        result = subprocess.run(command, cwd=root, env=environment, text=True,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=12)
+        log = result.stdout
+        selection = re.search(
+            r"Runtime packages: vector= (.*?) raster= (.*?) search= (.*?) orthography= (.*)",
+            log,
+        )
+        if result.returncode != 0 or "Active bundle is invalid:" not in log or not selection:
+            raise SystemExit(f"invalid bundle was not reported cleanly: {log}")
+        vector, raster, search, orthography = selection.groups()
+        if vector != str(override) or not Path(raster).is_absolute() or \
+           raster != search or raster != orthography or Path(raster).parent == bundle:
+            raise SystemExit(f"invalid bundle startup paths are incorrect: {log}")
+
         # A blocked metadata read must not prevent a probe or timed startup from exiting.
         (bundle / "bundle.json").unlink()
         os.mkfifo(bundle / "bundle.json")

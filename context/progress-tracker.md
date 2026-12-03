@@ -18,9 +18,9 @@ benchmark artifacts remain ignored.
   24/24 on 2026-11-17. Issue #64 is closed; both issue and PR are `Done`
   in Project #6, verified on 2026-11-18.
 - Unit 14A/14C/14B merged in PRs #73/#78/#80; #71/#74/#75/#77/#79 are `Done`.
-  PR #82 merged as `73898ebe`; its exact-main CI, offline real-data VM,
-  30/30 reference matrix and orthography observation passed. PR #83 carries
-  the soak performance repair; the v1.0 tag remains gated by exact-main review.
+  PR #83 repaired the soak regression. Linux `v1.0` was tagged at
+  `bafea54` on 2026-12-03 after exact-main CI, the reference matrix and soak,
+  and offline real-data VM acceptance. See [#81](https://github.com/Viet281101/qt-maps/issues/81).
 - The active GitHub milestone is `Post-demo stabilization` with no due date.
 - [PR #53](https://github.com/Viet281101/qt-maps/pull/53) merged as `15d198a`
   on 2026-11-15 and closed #16. Project #6 records both items as `Done`.
@@ -202,12 +202,12 @@ simulated presentation.
   1% low 34.531, summary SHA `8998bd84926460e0cdbc3d5eec3a54f23e6312f243bb3fb8a71312d39b0d0d1c`).
   The PR #83 CI app passed 30/30 locked matrix runs (82/82 thresholds, summary
   SHA `f4227fec57e478fb82adcbaed33ff5ab0d7939f22e637364628bcd218d237ab5`).
-  CI artifact smoke and isolated `make review` passed 25/25; exact-main
-  candidate and tag remain pending.
+  The final `bafea54` CI artifact passed 25 tests and offline smoke.
+  The reference run passed 82/82 matrix checks and all 12 soak checks.
   Exact criteria, estimates and dependencies: [#81](https://github.com/Viet281101/qt-maps/issues/81),
-  merged [PR #82](https://github.com/Viet281101/qt-maps/pull/82), draft
-  [PR #83](https://github.com/Viet281101/qt-maps/pull/83) (`In Progress`, P1,
-  After Demo in Project #6), and the [v1.0 completion plan](feature-specs/v1-linux-release-completion-plan.md).
+  merged [PR #82](https://github.com/Viet281101/qt-maps/pull/82) and
+  [PR #83](https://github.com/Viet281101/qt-maps/pull/83), and the
+  [v1.0 completion plan](feature-specs/v1-linux-release-completion-plan.md).
 
 ## Risks and decisions requiring the owner
 
@@ -222,7 +222,19 @@ simulated presentation.
 4. The national graph build fits this host. The owner approved a public
    synthetic runtime preview with seven-day retention and internal real-data
    handoff to the owner only. The owner approved the synthetic candidate's
-   runtime notices and source on 2026-12-02; exact-main final review remains.
+   runtime notices and source on 2026-12-02. Final acceptance is in #81.
+
+## Post-v1.0 startup refactor
+
+- On `codex/refactor-startup-cli` from `bafea54`, moved CLI registration and
+  startup package path precedence into `app/StartupOptions`. Startup services,
+  preflight, package validation, and QML wiring retain their existing entry points.
+- The executable smoke test covers explicit override, absent orthography,
+  invalid bundle handling, and cancellation of a stalled metadata read.
+- Both Qt 5.15.18 Release builds passed 25/25 tests. Help, version, and CLI
+  errors matched, and the expanded smoke passed against both binaries.
+- Next slice after review: assess the QML route panel separately from
+  renderer and Valhalla lifecycle changes.
 
 ## Working rules
 
