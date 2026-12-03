@@ -185,15 +185,18 @@ simulated presentation.
   remaining notice and clean-target GUI checks.
 - **Now — V1-C:** The earlier [service-only internal archive](../docs/packaging/v1-c-service-only-candidate-20261129.md)
   passed offline container and clean Dell 7480 VM real-data GUI/navigation
-  checks with the exact V1-D measured app. A refreshed local archive now
-  includes the missing MapLibre notice, source snapshots and corrected
-  Ubuntu dependencies; exact archive/stage hashes and two real routes passed
-  networkless container smoke. The [synthetic rehearsal](../docs/packaging/v1-c-synthetic-candidate-20261202.md)
+  checks with the exact V1-D measured app. A [refreshed internal archive](../docs/packaging/v1-c-internal-handoff-20261202.md)
+  adds notices, source and corrected Ubuntu dependencies; exact hashes and
+  two real routes passed offline container smoke, and direct Dell handoff
+  passed the receiving SHA-256 check. The [synthetic rehearsal](../docs/packaging/v1-c-synthetic-candidate-20261202.md)
   passed offline archive smoke. The owner approved its NOTICE, LGPL-3.0 path,
-  source bundle and seven-day public CI preview on 2026-12-02. Hosted CI and
-  final candidate review remain; real data/graph stay local for direct owner
-  handoff. The pinned service-only source recipe reproduced both audited
-  binary hashes and the public packager rejected a real-data stage. See the
+  source bundle and seven-day public CI preview on 2026-12-02. Hosted CI
+  [run 46911540185](https://github.com/Viet281101/qt-maps/actions/runs/46911540185)
+  built, smoke-tested and uploaded the synthetic archive successfully at
+  `a569d14`; final artifact and reference-machine review remain. Real
+  data/graph stay local for direct owner handoff. The pinned service-only
+  source recipe reproduced both audited binary hashes and the public
+  packager rejected a real-data stage. See the
   [notice inventory](../docs/packaging/v1-c-runtime-notice-inventory.md).
 - **Passed locally — V1-D:** On owner-designated Latitude 5480, the final
   Release binary passed 30/30 locked matrix runs and all thresholds in a

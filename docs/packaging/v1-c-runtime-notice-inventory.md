@@ -1,8 +1,9 @@
-# V1-C runtime notice inventory (review pending)
+# V1-C runtime notice inventory
 
-Observed against the exact local runtime assembled for the 2026-11-27
-candidate. This is an inventory for release review, not a declaration that
-distribution requirements have been satisfied.
+The initial inventory below records the 2026-11-27 wheel candidate and its
+open notice gaps. The 2026-12-02 service-only candidate and owner approval
+are recorded at the end; the old wheel archive remains unsuitable for public
+upload.
 
 | Component | Present evidence | Remaining check |
 | --- | --- | --- |
