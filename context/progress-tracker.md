@@ -200,6 +200,8 @@ simulated presentation.
   source recipe reproduced both audited binary hashes and the public
   packager rejected a real-data stage. See the
   [notice inventory](../docs/packaging/v1-c-runtime-notice-inventory.md).
+- **Now — release identity:** CMake declares 1.0.0, and the Linux operator
+  runbook records the approved synthetic preview and direct private handoff.
 - **Passed locally — V1-D:** On owner-designated Latitude 5480, the final
   Release binary passed 30/30 locked matrix runs and all thresholds in a
   30-minute offline replay soak (PSS average 363.93 MiB, FPS 58.83). Direct
