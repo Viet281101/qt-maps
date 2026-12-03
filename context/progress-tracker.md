@@ -193,7 +193,9 @@ simulated presentation.
   source bundle and seven-day public CI preview on 2026-12-02. Hosted CI
   [run 46911540185](https://github.com/Viet281101/qt-maps/actions/runs/46911540185)
   built, smoke-tested and uploaded the synthetic archive successfully at
-  `a569d14`; final artifact and reference-machine review remain. Real
+  `a569d14`. Its manifest exposed the CI default temporary merge checkout;
+  checkout now pins the PR head, pending a replacement CI artifact. Final
+  artifact and reference-machine review remain. Real
   data/graph stay local for direct owner handoff. The pinned service-only
   source recipe reproduced both audited binary hashes and the public
   packager rejected a real-data stage. See the

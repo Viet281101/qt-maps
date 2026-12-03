@@ -22,6 +22,10 @@ jobs:
       GALLIUM_DRIVER: llvmpipe
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Preserve an exact, reachable source commit in the packaged manifest.
+          # pull_request defaults to a temporary merge ref otherwise.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
