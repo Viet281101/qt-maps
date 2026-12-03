@@ -18,9 +18,9 @@ benchmark artifacts remain ignored.
   24/24 on 2026-11-17. Issue #64 is closed; both issue and PR are `Done`
   in Project #6, verified on 2026-11-18.
 - Unit 14A/14C/14B merged in PRs #73/#78/#80; #71/#74/#75/#77/#79 are `Done`.
-  PR #82 merged as `73898ebe` and its exact-main CI, offline real-data VM,
-  30/30 reference matrix and orthography observation passed. The v1.0 tag is
-  gated by a final 30-minute soak performance repair.
+  PR #82 merged as `73898ebe`; its exact-main CI, offline real-data VM,
+  30/30 reference matrix and orthography observation passed. PR #83 carries
+  the soak performance repair; the v1.0 tag remains gated by exact-main review.
 - The active GitHub milestone is `Post-demo stabilization` with no due date.
 - [PR #53](https://github.com/Viet281101/qt-maps/pull/53) merged as `15d198a`
   on 2026-11-15 and closed #16. Project #6 records both items as `Done`.
@@ -153,8 +153,7 @@ simulated presentation.
   Unit 14B records Windows readiness only; native Windows remains optional.
   Unit 12/13 activation evidence: [PR #67](https://github.com/Viet281101/qt-maps/pull/67)
   and [PR #70](https://github.com/Viet281101/qt-maps/pull/70).
-  #15 is open solely for its short Release performance observation after the
-  i915 freeze. Unit 14 issues #71/#74/#75/#77/#79 are closed and `Done`.
+  #15 and Unit 14 issues #71/#74/#75/#77/#79 are closed and `Done`.
 - **Now — V1-A:** The 2026-11-26 preflight verified the uncropped PBF SHA-256
   `4e5243c3116dc089a298f4cd7218e1257adf4b48355e42936360df5ce3200d43`,
   Valhalla native 3.9.1, about 10 GiB available RAM and 102 GiB free disk.
@@ -179,40 +178,36 @@ simulated presentation.
   the simulated position. Further GUI captures show Valhalla re-route and
   arrival. The long Hue–Da Nang replay passed at the controller boundary;
   Hanoi was used for GUI review within detailed map coverage. This is not
-  benchmark evidence. Next: V1-C release candidate preparation and its
-  remaining notice and clean-target GUI checks.
-- **Now — V1-C:** The earlier [service-only internal archive](../docs/packaging/v1-c-service-only-candidate-20261129.md)
-  passed offline container and clean Dell 7480 VM real-data GUI/navigation
-  checks with the exact V1-D measured app. A [refreshed internal archive](../docs/packaging/v1-c-internal-handoff-20261202.md)
-  adds notices, source and corrected Ubuntu dependencies; exact hashes and
-  two real routes passed offline container smoke, and direct Dell handoff
-  passed the receiving SHA-256 check. The [synthetic rehearsal](../docs/packaging/v1-c-synthetic-candidate-20261202.md)
-  passed offline archive smoke. The owner approved its NOTICE, LGPL-3.0 path,
-  source bundle and seven-day public CI preview on 2026-12-02. Hosted CI
-  [run 46911540185](https://github.com/Viet281101/qt-maps/actions/runs/46911540185)
-  built, smoke-tested and uploaded the synthetic archive successfully at
-  `a569d14`. Its manifest exposed the CI default temporary merge checkout;
-  checkout now pins the PR head, pending a replacement CI artifact. Final
-  artifact and reference-machine review remain. Real
-  data/graph stay local for direct owner handoff. The pinned service-only
-  source recipe reproduced both audited binary hashes and the public
-  packager rejected a real-data stage. See the
+  benchmark evidence.
+- **V1-C verified:** The owner approved the synthetic candidate NOTICE,
+  LGPL-3.0/source bundle and seven-day retention. Exact-main CI
+  [run 47013028632](https://github.com/Viet281101/qt-maps/actions/runs/47013028632)
+  passed build, 25 tests, offline archive smoke and upload. Its source commit
+  and hashes passed; real data remained outside public artifacts. The private
+  archive with that exact app/runtime passed offline container and clean Dell
+  7480 VM real-route GUI/replay/re-route/arrival checks, then direct owner
+  transfer with receiving hashes. The PR #83 CI candidate also passed archive
+  smoke; exact-main review after the fix remains. See the
+  [handoff](../docs/packaging/v1-c-internal-handoff-20261202.md) and
   [notice inventory](../docs/packaging/v1-c-runtime-notice-inventory.md).
 - **Now — release identity:** CMake declares 1.0.0, and the Linux operator
   runbook records the approved synthetic preview and direct private handoff.
-- **V1-D/V1-E final performance repair:** The [V1-D report](../docs/benchmarks/v1-d-reference-5480-20261129.md)
-  records an earlier 30/30 matrix and passing 30-minute soak. The exact
-  `73898ebe` CI app/service passed a fresh 30/30 matrix (82/82 thresholds),
-  and direct-i915 orthography switched in 157 ms. Two final 30-minute soaks
-  each passed 11/12 thresholds but missed 1% low FPS: 19.619 and 19.764 vs
-  locked 20.0. The owner required remediation. Profiling found that three
-  cumulative frame-time percentile queries sorted about 108,000 values each
-  second on the GUI thread; a local exact-rank `nth_element` change cut a
-  108,000-frame percentile triplet from 25.583 to 3.977 ms. Rebuild and the
-  complete locked gates are pending; no tag exists.
+- **V1-D/V1-E performance repair:** The [V1-D report](../docs/benchmarks/v1-d-reference-5480-20261129.md)
+  records an earlier passing matrix/soak. Exact-main `73898ebe` passed 30/30
+  matrix runs and direct-i915 orthography, but two 30-minute soaks missed only
+  locked 1% low FPS (19.619, 19.764 vs 20.0). The owner required remediation.
+  PR #83 replaces three GUI-thread full sorts per second with exact-rank
+  `nth_element`; a 108,000-frame triplet fell from 25.583 to 3.977 ms. The
+  repaired local Release app passed a 30-minute offline soak (12/12 thresholds,
+  1% low 34.531, summary SHA `8998bd84926460e0cdbc3d5eec3a54f23e6312f243bb3fb8a71312d39b0d0d1c`).
+  The PR #83 CI app passed 30/30 locked matrix runs (82/82 thresholds, summary
+  SHA `f4227fec57e478fb82adcbaed33ff5ab0d7939f22e637364628bcd218d237ab5`).
+  CI artifact smoke and isolated `make review` passed 25/25; exact-main
+  candidate and tag remain pending.
   Exact criteria, estimates and dependencies: [#81](https://github.com/Viet281101/qt-maps/issues/81),
-  [PR #82](https://github.com/Viet281101/qt-maps/pull/82) (`In Progress`, P1,
-  After Demo in Project #6), and `context/feature-specs/v1-linux-release-completion-plan.md`.
+  merged [PR #82](https://github.com/Viet281101/qt-maps/pull/82), draft
+  [PR #83](https://github.com/Viet281101/qt-maps/pull/83) (`In Progress`, P1,
+  After Demo in Project #6), and the [v1.0 completion plan](feature-specs/v1-linux-release-completion-plan.md).
 
 ## Risks and decisions requiring the owner
 
@@ -227,7 +222,7 @@ simulated presentation.
 4. The national graph build fits this host. The owner approved a public
    synthetic runtime preview with seven-day retention and internal real-data
    handoff to the owner only. The owner approved the synthetic candidate's
-   runtime notices and source on 2026-12-02; final CI and release gates remain.
+   runtime notices and source on 2026-12-02; exact-main final review remains.
 
 ## Working rules
 
