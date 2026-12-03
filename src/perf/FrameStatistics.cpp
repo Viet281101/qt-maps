@@ -139,11 +139,12 @@ double FrameStatistics::interactionFrameTimePercentile(double percentile) const
         return 0.0;
     }
     QVector<double> ordered = interactionFrameTimesMilliseconds_;
-    std::sort(ordered.begin(), ordered.end());
     const double boundedPercentile = std::max(0.0, std::min(100.0, percentile));
     const int nearestRank =
         std::max(1, static_cast<int>(std::ceil(boundedPercentile * ordered.size() / 100.0)));
-    return ordered.at(std::min(nearestRank - 1, ordered.size() - 1));
+    const int index = std::min(nearestRank - 1, ordered.size() - 1);
+    std::nth_element(ordered.begin(), ordered.begin() + index, ordered.end());
+    return ordered.at(index);
 }
 
 int FrameStatistics::interactionFrameTimeOverThresholdCount(double thresholdMilliseconds) const

@@ -8,12 +8,9 @@ benchmark artifacts remain ignored.
 
 - Units 03--08 are merged. Qt 5.15.18 is the production baseline; Qt 5.15.13
   is comparison-only.
-- Unit 09 merged in PR #62. Unit 10 (#15) has an owner-supplied authorized
-  local Sentinel-2 L2A scene; deterministic processing, app integration, the
-  Qt 5.15.18 test suite, and functional visual review are complete locally.
-  [PR #63](https://github.com/Viet281101/qt-maps/pull/63) merged as `71ee64e`
-  on 2026-11-15.
-  #15 remains open only for its separately approved performance observation.
+- Unit 09 merged in PR #62. Unit 10's licensed Sentinel-2 layer merged in
+  PR #63; final direct-i915 orthography observation passed and #15 closed on
+  2026-12-03.
 - Unit 11 (#64) is merged on the current `main` as `5436b2d` (PR #66): its
   readiness controller validates vector, raster, search, and orthography
   packages off the UI thread; shows a compact settings/readiness panel; and
@@ -21,8 +18,9 @@ benchmark artifacts remain ignored.
   24/24 on 2026-11-17. Issue #64 is closed; both issue and PR are `Done`
   in Project #6, verified on 2026-11-18.
 - Unit 14A/14C/14B merged in PRs #73/#78/#80; #71/#74/#75/#77/#79 are `Done`.
-  Linux v1.0 remains gated by nationwide routing, real-route replay, release
-  rights and the reference benchmark after the i915 freeze.
+  PR #82 merged as `73898ebe` and its exact-main CI, offline real-data VM,
+  30/30 reference matrix and orthography observation passed. The v1.0 tag is
+  gated by a final 30-minute soak performance repair.
 - The active GitHub milestone is `Post-demo stabilization` with no due date.
 - [PR #53](https://github.com/Viet281101/qt-maps/pull/53) merged as `15d198a`
   on 2026-11-15 and closed #16. Project #6 records both items as `Done`.
@@ -202,15 +200,16 @@ simulated presentation.
   [notice inventory](../docs/packaging/v1-c-runtime-notice-inventory.md).
 - **Now — release identity:** CMake declares 1.0.0, and the Linux operator
   runbook records the approved synthetic preview and direct private handoff.
-- **Passed locally — V1-D:** On owner-designated Latitude 5480, the final
-  Release binary passed 30/30 locked matrix runs and all thresholds in a
-  30-minute offline replay soak (PSS average 363.93 MiB, FPS 58.83). Direct
-  i915 orthography switched mode in 154 ms and rendered imagery, route and
-  attribution. The [V1-D report](../docs/benchmarks/v1-d-reference-5480-20261129.md)
-  retains failed baseline runs, cache and sampler fixes, hashes and local raw
-  evidence paths. The 128 MiB shared runtime config is reproducible with
-  `tools/routing/prepare_reference_runtime_config.py`. V1-E remains gated by
-  V1-C notices/final artifact and review.
+- **V1-D/V1-E final performance repair:** The [V1-D report](../docs/benchmarks/v1-d-reference-5480-20261129.md)
+  records an earlier 30/30 matrix and passing 30-minute soak. The exact
+  `73898ebe` CI app/service passed a fresh 30/30 matrix (82/82 thresholds),
+  and direct-i915 orthography switched in 157 ms. Two final 30-minute soaks
+  each passed 11/12 thresholds but missed 1% low FPS: 19.619 and 19.764 vs
+  locked 20.0. The owner required remediation. Profiling found that three
+  cumulative frame-time percentile queries sorted about 108,000 values each
+  second on the GUI thread; a local exact-rank `nth_element` change cut a
+  108,000-frame percentile triplet from 25.583 to 3.977 ms. Rebuild and the
+  complete locked gates are pending; no tag exists.
   Exact criteria, estimates and dependencies: [#81](https://github.com/Viet281101/qt-maps/issues/81),
   [PR #82](https://github.com/Viet281101/qt-maps/pull/82) (`In Progress`, P1,
   After Demo in Project #6), and `context/feature-specs/v1-linux-release-completion-plan.md`.
