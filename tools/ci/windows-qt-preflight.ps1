@@ -1,5 +1,6 @@
 param(
-    [Parameter(Mandatory = $true)] [string] $QtRoot
+    [Parameter(Mandatory = $true)] [string] $QtRoot,
+    [ValidateSet('msvc', 'mingw')] [string] $ExpectedToolchain
 )
 
 $ErrorActionPreference = 'Stop'
@@ -13,6 +14,14 @@ $version = (& $qmake -query QT_VERSION).Trim()
 if ($LASTEXITCODE -ne 0 -or $version -ne '5.15.18') {
     throw "Expected Qt 5.15.18; qmake reported '$version'"
 }
+$spec = (& $qmake -query QMAKE_SPEC).Trim()
+if ($LASTEXITCODE -ne 0) { throw 'Cannot read the Qt kit compiler specification' }
+if ($ExpectedToolchain -eq 'msvc' -and $spec -notmatch 'msvc') {
+    throw "Expected an MSVC Qt kit; qmake reports '$spec'"
+}
+if ($ExpectedToolchain -eq 'mingw' -and $spec -notmatch '(mingw|g\+\+)') {
+    throw "Expected a MinGW Qt kit; qmake reports '$spec'"
+}
 $prefix = (& $qmake -query QT_INSTALL_PREFIX).Trim()
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path $prefix)) {
     throw "Qt prefix is unavailable: $prefix"
@@ -24,4 +33,4 @@ foreach ($component in @('Core', 'Gui', 'Location', 'Network', 'Positioning', 'Q
     $config = Join-Path $qt "lib/cmake/Qt5${component}/Qt5${component}Config.cmake"
     if (-not (Test-Path -Path $config -PathType Leaf)) { throw "Qt component missing: $component ($config)" }
 }
-Write-Host "Qt $version preflight passed at $qt"
+Write-Host "Qt $version preflight passed at $qt ($spec)"

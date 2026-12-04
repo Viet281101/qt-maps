@@ -1,0 +1,45 @@
+param(
+    [Parameter(Mandatory = $true)] [string] $QtRoot,
+    [string] $OutputRoot = 'generated/windows-maplibre'
+)
+
+$ErrorActionPreference = 'Stop'
+$repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
+$qt = (Resolve-Path $QtRoot).Path
+& (Join-Path $PSScriptRoot 'windows-qt-preflight.ps1') -QtRoot $qt
+
+$output = if ([IO.Path]::IsPathRooted($OutputRoot)) { $OutputRoot } else { Join-Path $repo $OutputRoot }
+$source = Join-Path $output 'source'
+$build = Join-Path $output 'build'
+$install = Join-Path $output 'install'
+New-Item -ItemType Directory -Force -Path $output | Out-Null
+if (-not (Test-Path (Join-Path $source '.git'))) {
+    & git clone --recurse-submodules --shallow-submodules --depth 1 --branch v3.0.0 https://github.com/maplibre/maplibre-native-qt.git $source
+    if ($LASTEXITCODE -ne 0) { throw 'MapLibre source clone failed' }
+}
+$expected = 'd929c783737120787b43417d9ef05da88da75dfd'
+$actual = (& git -C $source rev-parse HEAD).Trim()
+if ($LASTEXITCODE -ne 0 -or $actual -ne $expected) {
+    throw "MapLibre source commit mismatch: $actual"
+}
+$coreExpected = '0a4e5a4474b54a36ffbe331a0f058124b5a4783a'
+$coreActual = (& git -C (Join-Path $source 'vendor/maplibre-native') rev-parse HEAD).Trim()
+if ($LASTEXITCODE -ne 0 -or $coreActual -ne $coreExpected) {
+    throw "MapLibre core submodule mismatch: $coreActual"
+}
+$env:Path = "$(Join-Path $qt 'bin');$env:Path"
+& cmake -S $source -B $build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$qt" -DQT_VERSION_MAJOR=5 -DMLN_QT_WITH_WIDGETS=OFF "-DCMAKE_INSTALL_PREFIX=$install"
+if ($LASTEXITCODE -ne 0) { throw 'MapLibre Windows CMake configure failed; check Qt 5.15.18 private development headers' }
+& cmake --build $build --parallel 2
+if ($LASTEXITCODE -ne 0) { throw 'MapLibre Windows build failed' }
+& cmake --install $build
+if ($LASTEXITCODE -ne 0) { throw 'MapLibre Windows install failed' }
+
+$core = Join-Path $install 'bin/QMapLibre.dll'
+$location = Join-Path $install 'bin/QMapLibreLocation.dll'
+$geoPlugin = Join-Path $install 'plugins/geoservices/qtgeoservices_maplibre.dll'
+$qmlPlugin = Join-Path $install 'qml/MapLibre/declarative_locationplugin_maplibre.dll'
+foreach ($file in @($core, $location, $geoPlugin, $qmlPlugin, (Join-Path $install 'qml/MapLibre/qmldir'))) {
+    if (-not (Test-Path -Path $file -PathType Leaf)) { throw "MapLibre installation is incomplete: $file" }
+}
+Write-Host "MapLibre v3.0.0 built against Qt 5.15.18: $install"

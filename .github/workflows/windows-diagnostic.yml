@@ -1,0 +1,108 @@
+name: Windows diagnostic Qt 5.15.18
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/windows-diagnostic.yml'
+      - 'tools/ci/windows-*.ps1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-script-syntax:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse Windows PowerShell scripts
+        shell: pwsh
+        run: |
+          foreach ($file in Get-ChildItem tools/ci/windows-*.ps1) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref] $tokens, [ref] $errors) | Out-Null
+            if ($errors.Count) { throw "$($file.Name): $($errors -join '; ')" }
+            Write-Host "Syntax OK: $($file.Name)"
+          }
+
+  windows-diagnostic:
+    if: github.event_name == 'workflow_dispatch'
+    needs: windows-script-syntax
+    runs-on: ${{ vars.QTMAPS_WINDOWS_RUNNER || 'windows-2022' }}
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: seanmiddleditch/gha-setup-ninja@v5
+
+      - name: Set up MSVC when selected
+        if: vars.QTMAPS_WINDOWS_TOOLCHAIN != 'mingw'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+          toolset: ${{ vars.QTMAPS_WINDOWS_MSVC_TOOLSET || '14.29' }}
+
+      - name: Resolve the authorized Qt kit
+        shell: pwsh
+        env:
+          QTMAPS_QT_ARCHIVE_URL: ${{ secrets.QTMAPS_WINDOWS_QT_ARCHIVE_URL }}
+          QTMAPS_QT_ARCHIVE_SHA256: ${{ secrets.QTMAPS_WINDOWS_QT_ARCHIVE_SHA256 }}
+          QTMAPS_QT_EXTRACT_ROOT: ${{ vars.QTMAPS_WINDOWS_QT_EXTRACT_ROOT }}
+          QTMAPS_QT_ROOT: ${{ vars.QTMAPS_WINDOWS_QT_ROOT }}
+          QTMAPS_COMPILER_BIN: ${{ vars.QTMAPS_WINDOWS_COMPILER_BIN }}
+          QTMAPS_TOOLCHAIN: ${{ vars.QTMAPS_WINDOWS_TOOLCHAIN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not $env:QTMAPS_QT_ROOT) { throw 'Set repository variable QTMAPS_WINDOWS_QT_ROOT to the installed kit path' }
+          if ($env:QTMAPS_QT_ARCHIVE_URL) {
+            if (-not $env:QTMAPS_QT_ARCHIVE_SHA256 -or -not $env:QTMAPS_QT_EXTRACT_ROOT) {
+              throw 'Archive mode requires QTMAPS_WINDOWS_QT_ARCHIVE_SHA256 and QTMAPS_WINDOWS_QT_EXTRACT_ROOT'
+            }
+            $archive = Join-Path $env:RUNNER_TEMP 'qt-5.15.18-windows.zip'
+            Invoke-WebRequest -Uri $env:QTMAPS_QT_ARCHIVE_URL -OutFile $archive
+            $actual = (Get-FileHash -Algorithm SHA256 $archive).Hash
+            if ($actual -ne $env:QTMAPS_QT_ARCHIVE_SHA256) { throw "Qt archive SHA-256 mismatch: $actual" }
+            Expand-Archive -Path $archive -DestinationPath $env:QTMAPS_QT_EXTRACT_ROOT -Force
+          }
+          if ($env:QTMAPS_TOOLCHAIN -eq 'mingw') {
+            if (-not $env:QTMAPS_COMPILER_BIN) { throw 'MinGW requires QTMAPS_WINDOWS_COMPILER_BIN' }
+            Add-Content -Path $env:GITHUB_PATH -Value $env:QTMAPS_COMPILER_BIN
+          } elseif ($env:QTMAPS_TOOLCHAIN -notin @('msvc', 'msvc2019', 'msvc2022')) {
+            throw 'Set QTMAPS_WINDOWS_TOOLCHAIN to msvc, msvc2019, msvc2022 or mingw'
+          }
+          Add-Content -Path $env:GITHUB_ENV -Value "QTMAPS_QT_ROOT=$env:QTMAPS_QT_ROOT"
+          Add-Content -Path $env:GITHUB_ENV -Value "QTMAPS_TOOLCHAIN=$env:QTMAPS_TOOLCHAIN"
+
+      - name: Preflight Qt and compiler
+        shell: pwsh
+        run: |
+          $compiler = if ($env:QTMAPS_TOOLCHAIN -eq 'mingw') { 'mingw' } else { 'msvc' }
+          & ./tools/ci/windows-qt-preflight.ps1 -QtRoot $env:QTMAPS_QT_ROOT -ExpectedToolchain $compiler
+          $tool = if ($compiler -eq 'mingw') { 'g++.exe' } else { 'cl.exe' }
+          if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { throw "Compiler missing: $tool" }
+          if (-not (Get-Command ninja.exe -ErrorAction SilentlyContinue)) { throw 'Ninja is missing' }
+
+      - name: Build MapLibre Native Qt v3.0.0 against the selected kit
+        shell: pwsh
+        run: |
+          & ./tools/ci/windows-maplibre-build.ps1 -QtRoot $env:QTMAPS_QT_ROOT
+
+      - name: Build and smoke the deployed diagnostic ZIP
+        shell: pwsh
+        run: |
+          & ./tools/ci/windows-diagnostic-build.ps1 -QtRoot $env:QTMAPS_QT_ROOT -MapLibreInstall generated/windows-maplibre/install
+          $zip = 'generated/windows-diagnostic/qtmaps-windows-diagnostic-qt51518.zip'
+          $hash = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant()
+          "$hash  qtmaps-windows-diagnostic-qt51518.zip" | Set-Content -Encoding ascii generated/windows-diagnostic/SHA256SUMS
+
+      - name: Retain the Windows diagnostic ZIP for seven days
+        uses: actions/upload-artifact@v4
+        with:
+          name: qtmaps-windows-diagnostic-qt51518
+          path: |
+            generated/windows-diagnostic/qtmaps-windows-diagnostic-qt51518.zip
+            generated/windows-diagnostic/SHA256SUMS
+          retention-days: 7
+          if-no-files-found: error

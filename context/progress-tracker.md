@@ -155,11 +155,11 @@ simulated presentation.
   CI in the Post-demo milestone and Project #6 (P2, After Demo, In Progress); native
   build, deployment, and target behavior are not yet verified.
   The Linux process sampler was isolated with an explicit Windows-unavailable
-  boundary; the Linux Release regression passed 25/25. A Qt 5.15.18-only
-  diagnostic ZIP script preflights the kit, builds Release, deploys Qt and
-  requests a blank-window smoke. It has not run on Windows; kit access path and
-  compiler flavor are pending. Next: run the script on a Windows CI runner,
-  build/package same-kit MapLibre, then verify DLL closure and fixture smoke.
+  boundary; Linux Release passed 25/25. Windows PR CI parses PowerShell;
+  manual diagnostic CI preflights the
+  kit, builds pinned MapLibre v3.0.0, stages Qt/MapLibre DLLs and requests
+  offscreen smoke. Native build has not run; kit access/compiler remain pending.
+  Next: configure runner/kit variables, dispatch CI and verify the extracted ZIP.
   Native Windows performance still requires platform metrics and thresholds.
   Unit 12/13 activation evidence: [PR #67](https://github.com/Viet281101/qt-maps/pull/67)
   and [PR #70](https://github.com/Viet281101/qt-maps/pull/70).

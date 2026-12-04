@@ -1,5 +1,6 @@
 param(
     [Parameter(Mandatory = $true)] [string] $QtRoot,
+    [string] $MapLibreInstall,
     [string] $OutputRoot = 'generated/windows-diagnostic'
 )
 
@@ -27,13 +28,40 @@ if ($LASTEXITCODE -ne 0) { throw 'windeployqt failed' }
 if (-not (Test-Path (Join-Path $stage 'sqldrivers/qsqlite.dll'))) {
     throw 'Portable stage is missing the SQLite driver'
 }
+if ($MapLibreInstall) {
+    $maplibre = (Resolve-Path $MapLibreInstall).Path
+    $geo = Join-Path $maplibre 'plugins/geoservices/qtgeoservices_maplibre.dll'
+    $qml = Join-Path $maplibre 'qml/MapLibre/declarative_locationplugin_maplibre.dll'
+    foreach ($file in @($geo, $qml, (Join-Path $maplibre 'qml/MapLibre/qmldir'))) {
+        if (-not (Test-Path -Path $file -PathType Leaf)) { throw "MapLibre payload missing: $file" }
+    }
+    New-Item -ItemType Directory -Force -Path @((Join-Path $stage 'geoservices'), (Join-Path $stage 'qml/MapLibre')) | Out-Null
+    Copy-Item (Join-Path $maplibre 'bin/*.dll') $stage
+    Copy-Item (Join-Path $maplibre 'plugins/geoservices/*.dll') (Join-Path $stage 'geoservices')
+    Copy-Item (Join-Path $maplibre 'qml/MapLibre/*') (Join-Path $stage 'qml/MapLibre')
+}
 
 $env:QT_QPA_PLATFORM = 'offscreen'
 $env:QT_QUICK_BACKEND = 'software'
+$env:QT_PLUGIN_PATH = $stage
+$env:QML2_IMPORT_PATH = Join-Path $stage 'qml'
 & (Join-Path $stage 'qtmaps.exe') --version
 if ($LASTEXITCODE -ne 0) { throw 'Deployed EXE version smoke failed' }
 & (Join-Path $stage 'qtmaps.exe') --blank-probe --exit-after 2 --disable-instrumentation
 if ($LASTEXITCODE -ne 0) { throw 'Deployed EXE blank-window smoke failed' }
+if ($MapLibreInstall) {
+    $probeOut = Join-Path $output 'maplibre-probe.stdout.log'
+    $probeErr = Join-Path $output 'maplibre-probe.stderr.log'
+    $probe = Start-Process -FilePath (Join-Path $stage 'qtmaps.exe') -ArgumentList @('--maplibre-probe', '--exit-after', '3', '--disable-instrumentation') -PassThru -RedirectStandardOutput $probeOut -RedirectStandardError $probeErr
+    if (-not $probe.WaitForExit(15000)) {
+        $probe.Kill()
+        throw 'Deployed MapLibre plugin discovery smoke timed out'
+    }
+    $probeLog = (Get-Content -Raw $probeOut) + (Get-Content -Raw $probeErr)
+    if ($probe.ExitCode -ne 0 -or $probeLog -notmatch 'availableServiceProviders=.*maplibre') {
+        throw "Deployed MapLibre plugin discovery smoke failed: $probeLog"
+    }
+}
 
 $archive = Join-Path $output 'qtmaps-windows-diagnostic-qt51518.zip'
 if (Test-Path $archive) { Remove-Item $archive }
