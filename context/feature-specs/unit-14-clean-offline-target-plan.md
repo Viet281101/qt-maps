@@ -24,8 +24,8 @@ Unit 14A/14C/14B merged in PRs #73/#78/#80. The remaining v1.0 gates and next ex
 ### 14B — Windows readiness (lightweight, no date or v1.0 dependency)
 
 Post-v1.0 amendment (2026-12-04): the owner authorized a separate Windows 11
-CI artifact. The owner confirmed access and CI rights for a Qt 5.15.18 Windows
-kit; its location and compiler flavor are pending. Acceptance requires a
+CI artifact. Qt 5.15.18 Windows MSVC kit availability and CI access are
+unverified; the local Qt 5.15.18 installation is Linux (`linux-g++`). Acceptance requires a
 native Release build against that exact kit, MapLibre v3.0.0 built against the
 same kit, a downloadable portable ZIP, and a clean Windows runner smoke of the
 deployed executable. A CI artifact does not establish real-data routing,
@@ -75,4 +75,4 @@ Nationwide routing work is Linux-first; a later Windows bundle must separately c
 3. Which datasets and Qt/MapLibre/Valhalla runtimes may be distributed, and by which channel?
 4. What are acceptable CI artifact size, storage cost and retention period?
 5. Should a future Windows CI job ever be a merge gate, or only an optional release check?
-6. Resolved 2026-12-04: the owner has a Qt 5.15.18 Windows kit and CI use rights. Its runner access path and compiler flavor remain to be supplied.
+6. Open 2026-12-04: find or provision an authorized Qt 5.15.18 Windows MSVC kit and confirm its CI access, exact toolset, archive layout and redistribution terms. The local Qt 5.15.18 installation is Linux-only.
