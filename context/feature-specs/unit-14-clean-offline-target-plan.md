@@ -23,6 +23,14 @@ Unit 14A/14C/14B merged in PRs #73/#78/#80. The remaining v1.0 gates and next ex
 
 ### 14B — Windows readiness (lightweight, no date or v1.0 dependency)
 
+Post-v1.0 amendment (2026-12-04): the owner authorized a separate Windows 11
+CI artifact. The owner confirmed access and CI rights for a Qt 5.15.18 Windows
+kit; its location and compiler flavor are pending. Acceptance requires a
+native Release build against that exact kit, MapLibre v3.0.0 built against the
+same kit, a downloadable portable ZIP, and a clean Windows runner smoke of the
+deployed executable. A CI artifact does not establish real-data routing,
+graphics, or company-laptop acceptance.
+
 - **Goal:** Record porting differences and avoid new Linux-only assumptions. When adjacent Linux work touches portable boundaries, isolate easy `prctl`/signal, `/proc`, shell-path and filesystem assumptions if software-only tests can verify the change. No Windows executable or Windows hardware proof is promised in Unit 14.
 - **Completion:** The [14B source inventory and company-laptop checklist](../../docs/rehearsal/unit-14b-windows-readiness-20261124.md) identify platform-specific code and unresolved Qt/MapLibre/Valhalla, FTS5, activation-path, localhost and firewall checks. Any actual code change belongs to a separately scoped implementation PR with tests. Defer Windows CI bundle creation and native graphics validation until after v1.0, using CI output only for the company-laptop trial.
 - **Dependencies/risks:** No Windows machine needed for inventory; Linux cannot prove Windows ABI, plugin/DLL closure, OpenGL, policy or installer behavior. Timebox to 0.5–1.5 days of documentation/inspection, with no v1.0 gate.
@@ -67,4 +75,4 @@ Nationwide routing work is Linux-first; a later Windows bundle must separately c
 3. Which datasets and Qt/MapLibre/Valhalla runtimes may be distributed, and by which channel?
 4. What are acceptable CI artifact size, storage cost and retention period?
 5. Should a future Windows CI job ever be a merge gate, or only an optional release check?
-6. Is a licensed Qt 5.15.18 Windows kit available for CI, and who can authorize its use? If not, should a 5.15.2 deviation be evaluated after v1.0?
+6. Resolved 2026-12-04: the owner has a Qt 5.15.18 Windows kit and CI use rights. Its runner access path and compiler flavor remain to be supplied.

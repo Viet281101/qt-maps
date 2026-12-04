@@ -95,7 +95,9 @@ For this milestone, breadth, nationwide high-detail coverage, a complete data-ge
 - Voice guidance.
 - Real-time traffic, live incident feeds, and traffic-aware routing.
 - Writing a routing algorithm or routing engine from scratch.
-- Mobile platforms, web delivery, and operating systems other than Linux.
+- Mobile platforms, web delivery, and production support outside Linux. A
+  separately scoped Windows 11 CI artifact is a post-v1.0 trial, not a release
+  acceptance platform until native build, deployment, and target checks pass.
 - Global map coverage or an unrestricted offline orthography dataset.
 - Production-grade hosted services, multi-user accounts, and authentication.
 

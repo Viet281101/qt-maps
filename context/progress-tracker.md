@@ -150,7 +150,16 @@ simulated presentation.
   evidence is in `docs/rehearsal/unit-14a-7480-vm-results.md`; Unit 14C Linux
   CI passed 24/24 non-benchmark tests and networkless synthetic fixture smoke
   in [run #45760887328](https://github.com/Viet281101/qt-maps/actions/runs/45760887328).
-  Unit 14B records Windows readiness only; native Windows remains optional.
+  [#86](https://github.com/Viet281101/qt-maps/issues/86) tracks authorized
+  Unit 14B Windows CI work in Project #6 (P2, After Demo, In Progress); native
+  build, deployment, and target behavior are not yet verified.
+  The Linux process sampler was isolated with an explicit Windows-unavailable
+  boundary; the Linux Release regression passed 25/25. A Qt 5.15.18-only
+  diagnostic ZIP script preflights the kit, builds Release, deploys Qt and
+  requests a blank-window smoke. It has not run on Windows; kit access path and
+  compiler flavor are pending. Next: run the script on a Windows CI runner,
+  build/package same-kit MapLibre, then verify DLL closure and fixture smoke.
+  Native Windows performance still requires platform metrics and thresholds.
   Unit 12/13 activation evidence: [PR #67](https://github.com/Viet281101/qt-maps/pull/67)
   and [PR #70](https://github.com/Viet281101/qt-maps/pull/70).
   #15 and Unit 14 issues #71/#74/#75/#77/#79 are closed and `Done`.

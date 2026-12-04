@@ -67,6 +67,14 @@ if(Git_FOUND)
     endif()
 endif()
 
+if(WIN32)
+    set(QTMAPS_PROCESS_SAMPLER_SOURCE src/perf/ProcessTreeSamplerWindows.cpp)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set(QTMAPS_PROCESS_SAMPLER_SOURCE src/perf/ProcessTreeSampler.cpp)
+else()
+    message(FATAL_ERROR "QtMaps process sampling has no implementation for this platform")
+endif()
+
 add_library(qtmaps_perf STATIC
     src/perf/BenchmarkCsvWriter.cpp
     src/perf/BenchmarkCsvWriter.h
@@ -78,7 +86,8 @@ add_library(qtmaps_perf STATIC
     src/perf/PerformanceMonitor.h
     src/perf/ProcessCsvWriter.cpp
     src/perf/ProcessCsvWriter.h
-    src/perf/ProcessTreeSampler.cpp
+    ${QTMAPS_PROCESS_SAMPLER_SOURCE}
+    src/perf/ProcessTreeSamplerCommon.cpp
     src/perf/ProcessTreeSampler.h
 )
 target_include_directories(qtmaps_perf PUBLIC "${CMAKE_SOURCE_DIR}/src")
