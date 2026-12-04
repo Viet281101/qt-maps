@@ -160,7 +160,8 @@ simulated presentation.
   kit, builds pinned MapLibre v3.0.0, stages Qt/MapLibre DLLs and requests
   offscreen smoke. Native build has not run; kit access/compiler remain pending.
   Next: configure runner/kit variables, dispatch CI and verify the extracted ZIP.
-  Native Windows performance still requires platform metrics and thresholds.
+  Activation also needs a Windows pointer format (`QFile::link` needs `.lnk`);
+  native performance still requires platform metrics and thresholds.
   Unit 12/13 activation evidence: [PR #67](https://github.com/Viet281101/qt-maps/pull/67)
   and [PR #70](https://github.com/Viet281101/qt-maps/pull/70).
   #15 and Unit 14 issues #71/#74/#75/#77/#79 are closed and `Done`.
