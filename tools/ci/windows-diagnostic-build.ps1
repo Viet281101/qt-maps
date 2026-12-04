@@ -25,6 +25,17 @@ $app = Join-Path $build 'qtmaps.exe'
 Copy-Item $app $stage
 & (Join-Path $qt 'bin/windeployqt.exe') --release --qmldir (Join-Path $repo 'qml') --dir $stage (Join-Path $stage 'qtmaps.exe')
 if ($LASTEXITCODE -ne 0) { throw 'windeployqt failed' }
+foreach ($category in @('platforms', 'scenegraph')) {
+    $sourcePlugins = Join-Path $qt "plugins/$category"
+    if (Test-Path $sourcePlugins) {
+        $destPlugins = Join-Path $stage $category
+        New-Item -ItemType Directory -Force -Path $destPlugins | Out-Null
+        Get-ChildItem -Path $sourcePlugins -Filter '*.dll' -File | Copy-Item -Destination $destPlugins
+    }
+}
+if (-not (Test-Path (Join-Path $stage 'platforms/qoffscreen.dll'))) {
+    throw 'Portable stage is missing the offscreen platform plugin required by CI smoke'
+}
 if (-not (Test-Path (Join-Path $stage 'sqldrivers/qsqlite.dll'))) {
     throw 'Portable stage is missing the SQLite driver'
 }
