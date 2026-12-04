@@ -1,6 +1,6 @@
 # Unit 14 — Linux offline delivery, CI, Windows readiness (completed)
 
-Tracked by [#71](https://github.com/Viet281101/qt-maps/issues/71) and planning [PR #72](https://github.com/Viet281101/qt-maps/pull/72). Linux is the v1.0 acceptance platform. Native Windows 11 is desirable, **not a v1.0 gate**. The owner will try the company Windows 11 laptop only after project completion and CI release v1.0 or later, using a CI-produced Windows artifact if one exists. Company policy may prevent that trial. No Windows target or date is committed. The i915 freeze remains: no GPU/OpenGL/MapLibre benchmark or soak now. Estimates below are engineering days, excluding external access and review delays.
+Tracked by [#71](https://github.com/Viet281101/qt-maps/issues/71) and planning [PR #72](https://github.com/Viet281101/qt-maps/pull/72). Linux is the v1.0 acceptance platform. Native Windows 11 is **not a v1.0 gate**. A post-v1.0 Windows CI artifact is now scoped in [#86](https://github.com/Viet281101/qt-maps/issues/86), without a release date. The owner will try the company Windows 11 laptop after a CI artifact exists; company policy may prevent that trial. The i915 freeze remains: no GPU/OpenGL/MapLibre benchmark or soak now. Estimates below are engineering days, excluding external access and review delays.
 
 Unit 14A/14C/14B merged in PRs #73/#78/#80. The remaining v1.0 gates and next execution order are in the [Linux v1.0 completion plan](v1-linux-release-completion-plan.md).
 
@@ -16,7 +16,7 @@ Unit 14A/14C/14B merged in PRs #73/#78/#80. The remaining v1.0 gates and next ex
 
 ### 14C — CI and release provenance (Linux required, 2–4 days after 14A)
 
-- **Goal:** A pinned Linux GitHub Actions job builds Release, tests, assembles the 14A bundle and reuses the same installer/smoke assertions in a fresh filesystem, offline during smoke. Provision dependencies before network isolation. Public CI uses redistributable small fixtures; protected real datasets need a private/local proof linked in the release evidence. An optional Windows build/non-render/bundle job can be a later Unit after v1.0 and is **not a merge gate by default**.
+- **Goal:** A pinned Linux GitHub Actions job builds Release, tests, assembles the 14A bundle and reuses the same installer/smoke assertions in a fresh filesystem, offline during smoke. Provision dependencies before network isolation. Public CI uses redistributable small fixtures; protected real datasets need a private/local proof linked in the release evidence. Post-v1.0 Windows CI is tracked separately in #86 and is **not a merge gate by default**.
 - **Completion:** PR job reports build/test, checksummed manifest, dependency closure, offline service/data smoke and explicit graphics omissions. Release workflow publishes only after the v1.0 gate below and identifies source commit/toolchain. No CI runner provides official FPS/RAM/CPU evidence; those measurements remain on the reference laptop after the i915 freeze lifts.
 - **Dependencies/risks:** 14A script and inventory; CI image drift, storage, artifact licensing and private-data access. The CI Linux bundle cannot silently replace the full real-data offline proof with fixtures.
 - **Owner decisions:** Public/private artifact policy, retention/storage cost and whether a post-v1.0 Windows CI job should ever become a merge gate.
@@ -32,7 +32,7 @@ deployed executable. A CI artifact does not establish real-data routing,
 graphics, or company-laptop acceptance.
 
 - **Goal:** Record porting differences and avoid new Linux-only assumptions. When adjacent Linux work touches portable boundaries, isolate easy `prctl`/signal, `/proc`, shell-path and filesystem assumptions if software-only tests can verify the change. No Windows executable or Windows hardware proof is promised in Unit 14.
-- **Completion:** The [14B source inventory and company-laptop checklist](../../docs/rehearsal/unit-14b-windows-readiness-20261124.md) identify platform-specific code and unresolved Qt/MapLibre/Valhalla, FTS5, activation-path, localhost and firewall checks. Any actual code change belongs to a separately scoped implementation PR with tests. Defer Windows CI bundle creation and native graphics validation until after v1.0, using CI output only for the company-laptop trial.
+- **Completion:** The [14B source inventory and company-laptop checklist](../../docs/rehearsal/unit-14b-windows-readiness-20261124.md) identify platform-specific code and unresolved Qt/MapLibre/Valhalla, FTS5, activation-path, localhost and firewall checks. Separate implementation is tracked in #86 and draft PR #87; its native build and graphics proof remain open. Use CI output only for the company-laptop trial.
 - **Dependencies/risks:** No Windows machine needed for inventory; Linux cannot prove Windows ABI, plugin/DLL closure, OpenGL, policy or installer behavior. Timebox to 0.5–1.5 days of documentation/inspection, with no v1.0 gate.
 - **Owner decisions:** Later ZIP versus installer, permissible runtime/data distribution and whether to commission Windows CI after v1.0.
 
