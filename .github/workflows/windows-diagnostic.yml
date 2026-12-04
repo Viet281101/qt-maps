@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/windows-diagnostic.yml'
       - 'tools/ci/windows-*.ps1'
+      - 'tools/ci/windows-vcpkg/vcpkg.json'
   workflow_dispatch:
 
 permissions:
@@ -28,23 +29,48 @@ jobs:
           }
 
   windows-diagnostic:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.head_ref == 'codex/windows-ci' && vars.QTMAPS_WINDOWS_QT_ROOT != '')
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.head_ref == 'codex/windows-ci')
     needs: windows-script-syntax
     runs-on: ${{ vars.QTMAPS_WINDOWS_RUNNER || 'windows-2022' }}
-    timeout-minutes: 180
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
 
       - uses: seanmiddleditch/gha-setup-ninja@v5
+
+      - name: Check out pinned vcpkg for the public Qt 5.15.18 source build
+        if: vars.QTMAPS_WINDOWS_QT_ROOT == ''
+        uses: actions/checkout@v4
+        with:
+          repository: microsoft/vcpkg
+          ref: fd4e7beeab52c34a9ab70445809f1fae071cb371
+          path: generated/vcpkg
 
       - name: Set up MSVC when selected
         if: vars.QTMAPS_WINDOWS_TOOLCHAIN != 'mingw'
         uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
-          toolset: ${{ vars.QTMAPS_WINDOWS_MSVC_TOOLSET || '14.29' }}
+          toolset: ${{ vars.QTMAPS_WINDOWS_MSVC_TOOLSET }}
+
+      - name: Build the complete Qt 5.15.18 kit from source with vcpkg
+        if: vars.QTMAPS_WINDOWS_QT_ROOT == ''
+        shell: pwsh
+        working-directory: tools/ci/windows-vcpkg
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vcpkg = Join-Path $env:GITHUB_WORKSPACE 'generated/vcpkg/vcpkg.exe'
+          & (Join-Path $env:GITHUB_WORKSPACE 'generated/vcpkg/bootstrap-vcpkg.bat') -disableMetrics
+          if ($LASTEXITCODE -ne 0) { throw 'vcpkg bootstrap failed' }
+          $install = Join-Path $env:RUNNER_TEMP 'qtmaps-vcpkg-installed'
+          & $vcpkg install --triplet x64-windows --x-install-root $install
+          if ($LASTEXITCODE -ne 0) { throw 'Qt 5.15.18 vcpkg source build failed' }
+          Add-Content -Path $env:GITHUB_ENV -Value "QTMAPS_QT_ROOT=$(Join-Path $install 'x64-windows')"
+          Add-Content -Path $env:GITHUB_ENV -Value "QTMAPS_VCPKG_ROOT=$(Join-Path $env:GITHUB_WORKSPACE 'generated/vcpkg')"
+          Add-Content -Path $env:GITHUB_ENV -Value 'QTMAPS_TOOLCHAIN=msvc'
 
       - name: Resolve the authorized Qt kit
+        if: vars.QTMAPS_WINDOWS_QT_ROOT != ''
         shell: pwsh
         env:
           QTMAPS_QT_ARCHIVE_URL: ${{ secrets.QTMAPS_WINDOWS_QT_ARCHIVE_URL }}

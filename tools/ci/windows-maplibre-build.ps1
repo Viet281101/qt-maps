@@ -27,8 +27,15 @@ $coreActual = (& git -C (Join-Path $source 'vendor/maplibre-native') rev-parse H
 if ($LASTEXITCODE -ne 0 -or $coreActual -ne $coreExpected) {
     throw "MapLibre core submodule mismatch: $coreActual"
 }
-$env:Path = "$(Join-Path $qt 'bin');$env:Path"
-& cmake -S $source -B $build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$qt" -DQT_VERSION_MAJOR=5 -DMLN_QT_WITH_WIDGETS=OFF "-DCMAKE_INSTALL_PREFIX=$install"
+$qtBin = if ($env:QTMAPS_VCPKG_ROOT) { Join-Path $qt 'tools/qt5/bin' } else { Join-Path $qt 'bin' }
+$env:Path = "$qtBin;$(Join-Path $qt 'bin');$env:Path"
+$cmakeArgs = @('-S', $source, '-B', $build, '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release', "-DCMAKE_PREFIX_PATH=$qt", '-DQT_VERSION_MAJOR=5', '-DMLN_QT_WITH_WIDGETS=OFF', "-DCMAKE_INSTALL_PREFIX=$install")
+if ($env:QTMAPS_VCPKG_ROOT) {
+    $cmakeArgs += "-DCMAKE_TOOLCHAIN_FILE=$(Join-Path $env:QTMAPS_VCPKG_ROOT 'scripts/buildsystems/vcpkg.cmake')"
+    $cmakeArgs += '-DVCPKG_TARGET_TRIPLET=x64-windows'
+    $cmakeArgs += "-DVCPKG_INSTALLED_DIR=$(Split-Path $qt -Parent)"
+}
+& cmake @cmakeArgs
 if ($LASTEXITCODE -ne 0) { throw 'MapLibre Windows CMake configure failed; check Qt 5.15.18 private development headers' }
 & cmake --build $build --parallel 2
 if ($LASTEXITCODE -ne 0) { throw 'MapLibre Windows build failed' }

@@ -14,16 +14,23 @@ $output = if ([IO.Path]::IsPathRooted($OutputRoot)) { $OutputRoot } else { Join-
 $build = Join-Path $output 'build'
 $stage = Join-Path $output 'stage'
 New-Item -ItemType Directory -Force -Path @($output, $stage) | Out-Null
-$env:Path = "$(Join-Path $qt 'bin');$env:Path"
+$qtBin = if ($env:QTMAPS_VCPKG_ROOT) { Join-Path $qt 'tools/qt5/bin' } else { Join-Path $qt 'bin' }
+$env:Path = "$qtBin;$(Join-Path $qt 'bin');$env:Path"
 
-& cmake -S $repo -B $build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$qt" -DQTMAPS_MIN_QT_VERSION=5.15.18 -DBUILD_TESTING=OFF
+$cmakeArgs = @('-S', $repo, '-B', $build, '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release', "-DCMAKE_PREFIX_PATH=$qt", '-DQTMAPS_MIN_QT_VERSION=5.15.18', '-DBUILD_TESTING=OFF')
+if ($env:QTMAPS_VCPKG_ROOT) {
+    $cmakeArgs += "-DCMAKE_TOOLCHAIN_FILE=$(Join-Path $env:QTMAPS_VCPKG_ROOT 'scripts/buildsystems/vcpkg.cmake')"
+    $cmakeArgs += '-DVCPKG_TARGET_TRIPLET=x64-windows'
+    $cmakeArgs += "-DVCPKG_INSTALLED_DIR=$(Split-Path $qt -Parent)"
+}
+& cmake @cmakeArgs
 if ($LASTEXITCODE -ne 0) { throw 'Windows CMake configure failed' }
 & cmake --build $build --target qtmaps --parallel 2
 if ($LASTEXITCODE -ne 0) { throw 'Windows QtMaps build failed' }
 
 $app = Join-Path $build 'qtmaps.exe'
 Copy-Item $app $stage
-& (Join-Path $qt 'bin/windeployqt.exe') --release --qmldir (Join-Path $repo 'qml') --dir $stage (Join-Path $stage 'qtmaps.exe')
+& (Join-Path $qtBin 'windeployqt.exe') --release --qmldir (Join-Path $repo 'qml') --dir $stage (Join-Path $stage 'qtmaps.exe')
 if ($LASTEXITCODE -ne 0) { throw 'windeployqt failed' }
 foreach ($category in @('platforms', 'scenegraph')) {
     $sourcePlugins = Join-Path $qt "plugins/$category"
