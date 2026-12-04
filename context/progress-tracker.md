@@ -210,16 +210,6 @@ simulated presentation.
 - The maneuver list and its scroll indicator now live in `ManeuverList.qml`.
   The route panel retains endpoint entry and navigation controls; the QML
   review exercises the same object names and compact viewport behavior.
-- Release suite passed 25/25. A short xcb fixture route benchmark completed.
-  Five-second navigation replay returned 58.53 FPS average and 19.91 ms frame
-  p95 but failed its re-route event because fixture-only mode has no ready
-  Valhalla service; the v1.0 baseline failed the same event (59.67 FPS,
-  19.01 ms p95). These short concurrent local runs are diagnostic only and
-  do not replace the locked reference matrix or soak.
-- A ten-second xcb replay with local Valhalla succeeded on both binaries,
-  including re-route. Refactor/baseline average FPS was 47.04/47.16,
-  frame-time p95 34.59/34.58 ms, and tree PSS 519.68/522.46 MiB.
-  One short run per binary is insufficient for a performance acceptance claim.
 - The final `4173912` Release executable passed the Latitude 5480 matrix:
   30/30 runs and 82/82 locked checks; summary SHA-256
   `035dfd8c9729206cfbe58e5c645f9f0ce919184cf904fd8ba74fe70c9b8a87c8`.
@@ -234,7 +224,16 @@ simulated presentation.
   atomically under a directory lock; dangling pointers cannot redirect writes.
 - Both loopback tile servers reject completed HTTP requests above 8192 bytes.
   Regression tests cover dangling pointers and oversized requests: 25/25 pass.
-  A ten-second real-routing xcb replay passed at 43.98 FPS, 34.93 ms p95.
+- Commit `d5bc5f1` passed the Latitude 5480 real-data matrix: 30/30 runs,
+  82/82 locked checks, 2/2 sampler checks; summary SHA-256
+  `f911f12bd84bd7df418ac324b23b3d604be17e64e21c91ad4555cb07e7900d0a`.
+  The 1,800-second offline soak passed 12/12 plus 2/2 sampler checks: average
+  41.174 FPS, 1% low 21.009 FPS, frame p95 34.532 ms, PSS 330.781 MiB;
+  summary SHA-256 `2604ee305252ccdd33f98dfe619472d36f7439008947367a15c6b19d1c5bac59`.
+  Both used the approved Valhalla shared-cache 128 MiB config and port 18012.
+- [PR #85](https://github.com/Viet281101/qt-maps/pull/85) tracks
+  [#84](https://github.com/Viet281101/qt-maps/issues/84) in milestone
+  `Post-demo stabilization`; both are `In Progress / P1 / After Demo` in Project #6.
 
 ## Working rules
 
