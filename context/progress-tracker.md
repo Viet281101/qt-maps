@@ -150,8 +150,9 @@ simulated presentation.
   evidence is in `docs/rehearsal/unit-14a-7480-vm-results.md`; Unit 14C Linux
   CI passed 24/24 non-benchmark tests and networkless synthetic fixture smoke
   in [run #45760887328](https://github.com/Viet281101/qt-maps/actions/runs/45760887328).
-  [#86](https://github.com/Viet281101/qt-maps/issues/86) tracks authorized
-  Unit 14B Windows CI work in Project #6 (P2, After Demo, In Progress); native
+  [#86](https://github.com/Viet281101/qt-maps/issues/86) and draft
+  [PR #87](https://github.com/Viet281101/qt-maps/pull/87) track Unit 14B Windows
+  CI in the Post-demo milestone and Project #6 (P2, After Demo, In Progress); native
   build, deployment, and target behavior are not yet verified.
   The Linux process sampler was isolated with an explicit Windows-unavailable
   boundary; the Linux Release regression passed 25/25. A Qt 5.15.18-only
