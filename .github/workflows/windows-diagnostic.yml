@@ -49,6 +49,7 @@ jobs:
         env:
           QTMAPS_QT_ARCHIVE_URL: ${{ secrets.QTMAPS_WINDOWS_QT_ARCHIVE_URL }}
           QTMAPS_QT_ARCHIVE_SHA256: ${{ secrets.QTMAPS_WINDOWS_QT_ARCHIVE_SHA256 }}
+          QTMAPS_QT_ARCHIVE_TOKEN: ${{ secrets.QTMAPS_WINDOWS_QT_ARCHIVE_TOKEN }}
           QTMAPS_QT_EXTRACT_ROOT: ${{ vars.QTMAPS_WINDOWS_QT_EXTRACT_ROOT }}
           QTMAPS_QT_ROOT: ${{ vars.QTMAPS_WINDOWS_QT_ROOT }}
           QTMAPS_COMPILER_BIN: ${{ vars.QTMAPS_WINDOWS_COMPILER_BIN }}
@@ -61,7 +62,15 @@ jobs:
               throw 'Archive mode requires QTMAPS_WINDOWS_QT_ARCHIVE_SHA256 and QTMAPS_WINDOWS_QT_EXTRACT_ROOT'
             }
             $archive = Join-Path $env:RUNNER_TEMP 'qt-5.15.18-windows.zip'
-            Invoke-WebRequest -Uri $env:QTMAPS_QT_ARCHIVE_URL -OutFile $archive
+            $headers = @{}
+            if ($env:QTMAPS_QT_ARCHIVE_TOKEN) {
+              $headers['Authorization'] = "Bearer $env:QTMAPS_QT_ARCHIVE_TOKEN"
+            }
+            if ($env:QTMAPS_QT_ARCHIVE_URL -match '^https://api\.github\.com/') {
+              $headers['Accept'] = 'application/octet-stream'
+              $headers['X-GitHub-Api-Version'] = '2022-11-28'
+            }
+            Invoke-WebRequest -Uri $env:QTMAPS_QT_ARCHIVE_URL -Headers $headers -OutFile $archive
             $actual = (Get-FileHash -Algorithm SHA256 $archive).Hash
             if ($actual -ne $env:QTMAPS_QT_ARCHIVE_SHA256) { throw "Qt archive SHA-256 mismatch: $actual" }
             Expand-Archive -Path $archive -DestinationPath $env:QTMAPS_QT_EXTRACT_ROOT -Force
