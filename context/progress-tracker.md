@@ -89,44 +89,16 @@ simulated presentation.
   a performance benchmark.
 - Qt 5.15.18 requirements preflight passes; Qt 5.15.13 is comparison-only.
 
-## Unit 09 — Offline search integration (completed locally 2026-11-15)
+## Units 09–10 — Search and orthography
 
-- The approved local Geofabrik PBF was extracted offline into 9,094 named
-  Hanoi records and packaged as ignored `hanoi-search-20261115-v1-r1`.
-  `places.sqlite` is 1,060,864 bytes, under the 20 MiB cap; its manifest
-  records the 2026-10-23 source retrieval date, PBF SHA-256, ODbL attribution,
-  Hanoi bounds, and database checksum.
-- `PlaceSearchController` validates and opens the package on a worker thread,
-  queries bounded normalized FTS5 results there, labels the real OSM source in
-  the UI, and preserves visibly labelled fixture search if the package is
-  absent, corrupt, or incompatible. No remote geocoding path exists.
-- Automated Release evidence: search controller, FTS5 spike, package builder,
-  extractor, and QML routing suites passed. Direct-GPU visual review captured
-  vector and raster at 900x580, 1366x768, and 1920x1080 under
-  `generated/unit-09/visual-review-20261115-final-capped/`; it is visual evidence,
-  not a benchmark. Run the isolated `make ... review` gate before merging #62.
-
-## Unit 10 — Licensed orthography integration (active 2026-11-15)
-- The owner supplied the ignored local Sentinel-2C L2A ZIP
-  `S2C_MSIL2A_20261014T032711_N0513_R018_T48QWJ_20261014T082606.SAFE.zip`.
-  Its SHA-256 is
-  `e2de4c393374dd82b059dd69be14cb16e696cc1ef7d59418bf19d5d896f75232`; metadata
-  confirms the 2026-10-14 acquisition, processing baseline 05.13, EPSG:32648,
-  B02/B03/B04 10 m inputs, and 12.59245% declared cloud cover.
-- The local-only preparation pipeline generated the complete Hanoi z12--z15
-  RGB tree (226 tiles). The offline package builder produced the ignored
-  `hanoi-orthography-20261115-s2-l2a-v2` package: 14,700,544 bytes, below the
-  100 MiB cap, with MBTiles SHA-256
-  `6286ce7d3956d83d324619f879d1b11d7a05f59cfc833c22319700da63370e70`.
-- The application validates the orthography manifest and MBTiles checksum on a
-  lazy worker, offers an explicit local 10 m layer, preserves Sentinel and OSM
-  attribution, limits the layer to z15, and reports missing/corrupt packages
-  without a remote fallback. The visual-review harness captured the active
-  layer at 900x580, 1366x768, and 1920x1080; this is functional evidence only.
-- [PR #63](https://github.com/Viet281101/qt-maps/pull/63) merged the Unit 10
-  integration as `71ee64e`; raw imagery and generated artifacts are
-  intentionally absent from its diff. It satisfies four #15 acceptance items;
-  the short Release performance observation remains deferred by the i915 freeze.
+- Unit 09 merged in [PR #62](https://github.com/Viet281101/qt-maps/pull/62).
+  The bounded Hanoi SQLite FTS5 package contains 9,094 named OSM records.
+  Its checksum, attribution and integration evidence are in that PR.
+- Unit 10 merged in [PR #63](https://github.com/Viet281101/qt-maps/pull/63).
+  The local Sentinel-2 L2A package has 226 complete Hanoi z12–z15 tiles,
+  weighs 14,700,544 bytes and records source SHA-256
+  `e2de4c393374dd82b059dd69be14cb16e696cc1ef7d59418bf19d5d896f75232`.
+  Final direct-i915 observation passed and closed #15 on 2026-12-03.
 
 ## Unit 11 — Offline readiness and application preferences (completed)
 - PR #66 is represented by `5436b2d` on the local `main`; the controller
@@ -242,6 +214,10 @@ simulated presentation.
   Valhalla service; the v1.0 baseline failed the same event (59.67 FPS,
   19.01 ms p95). These short concurrent local runs are diagnostic only and
   do not replace the locked reference matrix or soak.
+- A ten-second xcb replay with local Valhalla succeeded on both binaries,
+  including re-route. Refactor/baseline average FPS was 47.04/47.16,
+  frame-time p95 34.59/34.58 ms, and tree PSS 519.68/522.46 MiB.
+  One short run per binary is insufficient for a performance acceptance claim.
 - Next, review rendering and Valhalla lifecycle work in separate slices.
 
 ## Working rules
