@@ -14,6 +14,10 @@ $build = Join-Path $output 'build'
 $install = Join-Path $output 'install'
 New-Item -ItemType Directory -Force -Path $output | Out-Null
 if (-not (Test-Path (Join-Path $source '.git'))) {
+    # The pinned Wagyu submodule contains deep fixture names that exceed Git for
+    # Windows' default path limit. This runner-only setting reaches nested clones.
+    & git config --global core.longpaths true
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot enable Git long paths for MapLibre clone' }
     & git clone --recurse-submodules --shallow-submodules --depth 1 --branch v3.0.0 https://github.com/maplibre/maplibre-native-qt.git $source
     if ($LASTEXITCODE -ne 0) { throw 'MapLibre source clone failed' }
 }

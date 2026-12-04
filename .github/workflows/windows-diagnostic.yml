@@ -53,6 +53,14 @@ jobs:
           arch: x64
           toolset: ${{ vars.QTMAPS_WINDOWS_MSVC_TOOLSET }}
 
+      - name: Restore the Qt 5.15.18 source-build kit
+        if: vars.QTMAPS_WINDOWS_QT_ROOT == ''
+        id: qt-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}\qtmaps-vcpkg-installed
+          key: qt51518-msvc-vcpkg-${{ hashFiles('tools/ci/windows-vcpkg/vcpkg.json') }}
+
       - name: Build the complete Qt 5.15.18 kit from source with vcpkg
         if: vars.QTMAPS_WINDOWS_QT_ROOT == ''
         shell: pwsh
@@ -68,6 +76,14 @@ jobs:
           Add-Content -Path $env:GITHUB_ENV -Value "QTMAPS_QT_ROOT=$(Join-Path $install 'x64-windows')"
           Add-Content -Path $env:GITHUB_ENV -Value "QTMAPS_VCPKG_ROOT=$(Join-Path $env:GITHUB_WORKSPACE 'generated/vcpkg')"
           Add-Content -Path $env:GITHUB_ENV -Value 'QTMAPS_TOOLCHAIN=msvc'
+
+      - name: Cache the completed Qt 5.15.18 source-build kit
+        if: vars.QTMAPS_WINDOWS_QT_ROOT == '' && steps.qt-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}\qtmaps-vcpkg-installed
+          key: qt51518-msvc-vcpkg-${{ hashFiles('tools/ci/windows-vcpkg/vcpkg.json') }}
 
       - name: Resolve the authorized Qt kit
         if: vars.QTMAPS_WINDOWS_QT_ROOT != ''
@@ -122,12 +138,12 @@ jobs:
       - name: Build MapLibre Native Qt v3.0.0 against the selected kit
         shell: pwsh
         run: |
-          & ./tools/ci/windows-maplibre-build.ps1 -QtRoot $env:QTMAPS_QT_ROOT
+          & ./tools/ci/windows-maplibre-build.ps1 -QtRoot $env:QTMAPS_QT_ROOT -OutputRoot (Join-Path $env:RUNNER_TEMP 'mlqt')
 
       - name: Build and smoke the deployed diagnostic ZIP
         shell: pwsh
         run: |
-          & ./tools/ci/windows-diagnostic-build.ps1 -QtRoot $env:QTMAPS_QT_ROOT -MapLibreInstall generated/windows-maplibre/install
+          & ./tools/ci/windows-diagnostic-build.ps1 -QtRoot $env:QTMAPS_QT_ROOT -MapLibreInstall (Join-Path $env:RUNNER_TEMP 'mlqt/install')
           $zip = 'generated/windows-diagnostic/qtmaps-windows-diagnostic-qt51518.zip'
           $hash = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant()
           "$hash  qtmaps-windows-diagnostic-qt51518.zip" | Set-Content -Encoding ascii generated/windows-diagnostic/SHA256SUMS
