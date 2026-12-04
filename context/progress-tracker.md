@@ -233,8 +233,16 @@ simulated presentation.
   invalid bundle handling, and cancellation of a stalled metadata read.
 - Both Qt 5.15.18 Release builds passed 25/25 tests. Help, version, and CLI
   errors matched, and the expanded smoke passed against both binaries.
-- Next slice after review: assess the QML route panel separately from
-  renderer and Valhalla lifecycle changes.
+- The maneuver list and its scroll indicator now live in `ManeuverList.qml`.
+  The route panel retains endpoint entry and navigation controls; the QML
+  review exercises the same object names and compact viewport behavior.
+- Release suite passed 25/25. A short xcb fixture route benchmark completed.
+  Five-second navigation replay returned 58.53 FPS average and 19.91 ms frame
+  p95 but failed its re-route event because fixture-only mode has no ready
+  Valhalla service; the v1.0 baseline failed the same event (59.67 FPS,
+  19.01 ms p95). These short concurrent local runs are diagnostic only and
+  do not replace the locked reference matrix or soak.
+- Next, review rendering and Valhalla lifecycle work in separate slices.
 
 ## Working rules
 

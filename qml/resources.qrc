@@ -13,6 +13,7 @@
         <file alias="components/NavigationOverlay.qml">components/NavigationOverlay.qml</file>
         <file alias="components/RoutePanel.qml">components/RoutePanel.qml</file>
         <file alias="components/PerformanceOverlay.qml">components/PerformanceOverlay.qml</file>
+        <file alias="components/ManeuverList.qml">components/ManeuverList.qml</file>
         <file alias="components/ManeuverRow.qml">components/ManeuverRow.qml</file>
         <file alias="components/NavigationBanner.qml">components/NavigationBanner.qml</file>
         <file alias="components/KeyboardActionButton.qml">components/KeyboardActionButton.qml</file>

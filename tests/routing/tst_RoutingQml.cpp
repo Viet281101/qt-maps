@@ -621,6 +621,7 @@ private slots:
         QFile navigationFile(QStringLiteral(":/qml/components/NavigationOverlay.qml"));
         QFile bannerFile(QStringLiteral(":/qml/components/NavigationBanner.qml"));
         QFile panelFile(QStringLiteral(":/qml/components/RoutePanel.qml"));
+        QFile maneuverFile(QStringLiteral(":/qml/components/ManeuverList.qml"));
         QFile toolsFile(QStringLiteral(":/qml/components/DemoToolsOverlay.qml"));
         QFile statusFile(QStringLiteral(":/qml/components/ConnectionStatus.qml"));
         QVERIFY(mainFile.open(QIODevice::ReadOnly));
@@ -628,6 +629,7 @@ private slots:
         QVERIFY(navigationFile.open(QIODevice::ReadOnly));
         QVERIFY(bannerFile.open(QIODevice::ReadOnly));
         QVERIFY(panelFile.open(QIODevice::ReadOnly));
+        QVERIFY(maneuverFile.open(QIODevice::ReadOnly));
         QVERIFY(toolsFile.open(QIODevice::ReadOnly));
         QVERIFY(statusFile.open(QIODevice::ReadOnly));
         const QByteArray mainQml = mainFile.readAll();
@@ -635,12 +637,13 @@ private slots:
         const QByteArray navigationQml = navigationFile.readAll();
         const QByteArray bannerQml = bannerFile.readAll();
         const QByteArray panelQml = panelFile.readAll();
+        const QByteArray maneuverQml = maneuverFile.readAll();
         const QByteArray toolsQml = toolsFile.readAll();
         const QByteArray statusQml = statusFile.readAll();
         QVERIFY(mapQml.contains("panelWidth + Theme.spaceLg * 2"));
         QVERIFY(mainQml.contains("property bool panelCollapsed"));
-        const QByteArray qml =
-            mainQml + mapQml + navigationQml + bannerQml + panelQml + toolsQml + statusQml;
+        const QByteArray qml = mainQml + mapQml + navigationQml + bannerQml + panelQml +
+                               maneuverQml + toolsQml + statusQml;
         QVERIFY(qml.contains("routingController.streetLabels"));
         QVERIFY(qml.contains("!canvas.guidanceActive && map.zoomLevel >= 15"));
         QVERIFY(qml.contains("width: 36; height: 36; radius: 18"));
@@ -675,7 +678,7 @@ private slots:
         QVERIFY(qml.contains("routeSummaryColor"));
         QVERIFY(qml.contains("&& !routingController.loading"));
         QVERIFY(panelQml.contains("routingController.routeAvailable ? Theme.surfaceInput"));
-        QVERIFY(panelQml.contains("objectName: \"maneuverScrollThumb\""));
+        QVERIFY(maneuverQml.contains("objectName: \"maneuverScrollThumb\""));
         QVERIFY(qml.contains("navigationActive: navigationOverlay.guidanceVisible"));
         QVERIFY(qml.contains("shutdownCoordinator.requestQuit()"));
         QVERIFY(statusQml.contains("anchors.bottom: parent.bottom"));
