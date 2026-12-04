@@ -220,7 +220,16 @@ simulated presentation.
   including re-route. Refactor/baseline average FPS was 47.04/47.16,
   frame-time p95 34.59/34.58 ms, and tree PSS 519.68/522.46 MiB.
   One short run per binary is insufficient for a performance acceptance claim.
-- Next, review rendering and Valhalla lifecycle work in separate slices.
+- The final `4173912` Release executable passed the Latitude 5480 matrix:
+  30/30 runs and 82/82 locked checks; summary SHA-256
+  `035dfd8c9729206cfbe58e5c645f9f0ce919184cf904fd8ba74fe70c9b8a87c8`.
+  Its 1,800-second offline replay passed 12/12 checks: 1% low 21.128 FPS,
+  average 40.485 FPS and tree PSS average 327.245 MiB; summary SHA-256
+  `3de93f7b56b22426302abbabbba8e1398f7b46f66eba963823464ed6f7b2f7e5`.
+- The remaining render and Valhalla process code was audited. The render change
+  is confined to the maneuver list; `MapCanvas` provider lifecycle and the
+  tested `ValhallaServiceManager` state machine require no further changes
+  for this maintenance pass. New behavior changes need separately scoped work.
 
 ## Working rules
 
