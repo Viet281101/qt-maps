@@ -220,10 +220,11 @@ simulated presentation.
   is confined to the maneuver list; `MapCanvas` provider lifecycle and the
   tested `ValhallaServiceManager` state machine require no further changes
   for this maintenance pass. New behavior changes need separately scoped work.
-- Offline bundle/routing activation and rollback now replace symlink pointers
-  atomically under a directory lock; dangling pointers cannot redirect writes.
+- Offline bundle/routing activation and rollback replace symlink pointers
+  atomically under a directory lock; dangling links cannot redirect writes,
+  and regular-file pointer entries are rejected before mutation.
 - Both loopback tile servers reject completed HTTP requests above 8192 bytes.
-  Regression tests cover dangling pointers and oversized requests: 25/25 pass.
+  Tests cover dangling/non-pointer entries and oversized requests: 25/25 pass.
 - Commit `d5bc5f1` passed the Latitude 5480 real-data matrix: 30/30 runs,
   82/82 locked checks, 2/2 sampler checks; summary SHA-256
   `f911f12bd84bd7df418ac324b23b3d604be17e64e21c91ad4555cb07e7900d0a`.

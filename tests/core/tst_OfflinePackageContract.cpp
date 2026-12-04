@@ -576,6 +576,46 @@ private slots:
                  tiles);
     }
 
+    void rejectsRegularFilesAtRoutingPointerPaths()
+    {
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        const QString tiles = root.path() + QStringLiteral("/tiles");
+        QVERIFY(QDir().mkpath(tiles));
+        QFile tile(tiles + QStringLiteral("/0.gph"));
+        QVERIFY(tile.open(QIODevice::WriteOnly));
+        QVERIFY(tile.write("graph") > 0);
+        tile.close();
+        const QString contractPath = root.path() + QStringLiteral("/routing.json");
+        QVERIFY(writeJson(contractPath, {{"schema_version", "qtmaps-routing-graph-activation-v1"},
+                                         {"graph_id", "vietnam-r1"},
+                                         {"graph_path", "tiles"},
+                                         {"source_pbf_sha256", QString(64, QLatin1Char('a'))},
+                                         {"attribution", "OpenStreetMap"},
+                                         {"installed_size_bytes", 5}}));
+        qtmaps::core::RoutingGraphActivationContract contract;
+        QString error;
+        QVERIFY(qtmaps::core::OfflinePackageInstaller::validateRoutingGraph(contractPath, &contract,
+                                                                            &error));
+        for (const QString &name :
+             {QStringLiteral("routing-current.json"), QStringLiteral("routing-previous.json")}) {
+            const QString activation = root.path() + QLatin1Char('/') + name;
+            QVERIFY(QDir().mkpath(activation));
+            const QString pointer = activation + QLatin1Char('/') + name;
+            QFile original(pointer);
+            QVERIFY(original.open(QIODevice::WriteOnly));
+            QCOMPARE(original.write("sentinel-original-file"), qint64(22));
+            original.close();
+            QVERIFY(!qtmaps::core::OfflinePackageInstaller::activateValidatedRoutingGraph(
+                contractPath, contract, activation, &error));
+            QVERIFY(error.contains(QStringLiteral("not a symlink")));
+            QVERIFY(original.open(QIODevice::ReadOnly));
+            QCOMPARE(original.readAll(), QByteArrayLiteral("sentinel-original-file"));
+            original.close();
+            QVERIFY(!QFileInfo(pointer).isSymLink());
+        }
+    }
+
     void activatesAndReportsSeparateRoutingGraph()
     {
         QTemporaryDir root;

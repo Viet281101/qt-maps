@@ -53,6 +53,14 @@ bool switchPointer(const QString &activationRoot, const QString &currentName,
     }
     const QString current = linkPath(activationRoot, currentName);
     const QString previous = linkPath(activationRoot, previousName);
+    for (const QString &path : {current, previous}) {
+        const QFileInfo entry(path);
+        if (entry.exists() && !entry.isSymLink()) {
+            if (error)
+                *error = QStringLiteral("Activation pointer is not a symlink: %1").arg(path);
+            return false;
+        }
+    }
     const QString target = rollback ? QFileInfo(previous).canonicalFilePath() : requestedTarget;
     if (target.isEmpty()) {
         if (error)
