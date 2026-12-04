@@ -230,6 +230,11 @@ simulated presentation.
   is confined to the maneuver list; `MapCanvas` provider lifecycle and the
   tested `ValhallaServiceManager` state machine require no further changes
   for this maintenance pass. New behavior changes need separately scoped work.
+- Offline bundle/routing activation and rollback now replace symlink pointers
+  atomically under a directory lock; dangling pointers cannot redirect writes.
+- Both loopback tile servers reject completed HTTP requests above 8192 bytes.
+  Regression tests cover dangling pointers and oversized requests: 25/25 pass.
+  A ten-second real-routing xcb replay passed at 43.98 FPS, 34.93 ms p95.
 
 ## Working rules
 

@@ -538,6 +538,44 @@ private slots:
             source, destination, root.path() + "/tiles", 18002, &error));
     }
 
+    void replacesDanglingRoutingPointerWithoutFollowingItsTarget()
+    {
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        const QString tiles = root.path() + QStringLiteral("/tiles");
+        const QString unrelated = root.path() + QStringLiteral("/unrelated");
+        const QString activation = root.path() + QStringLiteral("/activation");
+        QVERIFY(QDir().mkpath(tiles));
+        QVERIFY(QDir().mkpath(unrelated));
+        QVERIFY(QDir().mkpath(activation));
+        QFile tile(tiles + QStringLiteral("/0.gph"));
+        QVERIFY(tile.open(QIODevice::WriteOnly));
+        QVERIFY(tile.write("graph") > 0);
+        tile.close();
+        const QString contractPath = root.path() + QStringLiteral("/routing.json");
+        QVERIFY(writeJson(contractPath, {{"schema_version", "qtmaps-routing-graph-activation-v1"},
+                                         {"graph_id", "vietnam-r1"},
+                                         {"graph_path", "tiles"},
+                                         {"source_pbf_sha256", QString(64, QLatin1Char('a'))},
+                                         {"attribution", "OpenStreetMap"},
+                                         {"installed_size_bytes", 5}}));
+        const QString unrelatedTarget = unrelated + QStringLiteral("/missing.json");
+        QVERIFY(QFile::link(unrelatedTarget, activation + QStringLiteral("/routing-current.json")));
+        qtmaps::core::RoutingGraphActivationContract contract;
+        QString error;
+        QVERIFY(qtmaps::core::OfflinePackageInstaller::validateRoutingGraph(contractPath, &contract,
+                                                                            &error));
+        QVERIFY2(qtmaps::core::OfflinePackageInstaller::activateValidatedRoutingGraph(
+                     contractPath, contract, activation, &error),
+                 qPrintable(error));
+        QVERIFY(!QFileInfo::exists(unrelatedTarget));
+        QCOMPARE(
+            QFileInfo(activation + QStringLiteral("/routing-current.json")).canonicalFilePath(),
+            contractPath);
+        QCOMPARE(qtmaps::core::OfflinePackageInstaller::activeRoutingGraphPath(activation, &error),
+                 tiles);
+    }
+
     void activatesAndReportsSeparateRoutingGraph()
     {
         QTemporaryDir root;
