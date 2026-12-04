@@ -204,6 +204,7 @@ set(QTMAPS_RESOURCES
 add_executable(qtmaps
     app/main.cpp
     app/StartupOptions.cpp
+    app/StartupCommands.cpp
     ${QTMAPS_RESOURCES}
 )
 

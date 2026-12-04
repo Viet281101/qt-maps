@@ -201,6 +201,8 @@ simulated presentation.
 - On `codex/refactor-startup-cli` from `bafea54`, moved CLI registration and
   startup package path precedence into `app/StartupOptions`. Startup services,
   preflight, package validation, and QML wiring retain their existing entry points.
+- Short-lived package activation, rollback, and internal startup helper commands
+  now live in `app/StartupCommands`; the existing command tests cover them.
 - The executable smoke test covers explicit override, absent orthography,
   invalid bundle handling, and cancellation of a stalled metadata read.
 - Both Qt 5.15.18 Release builds passed 25/25 tests. Help, version, and CLI
