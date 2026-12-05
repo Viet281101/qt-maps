@@ -66,10 +66,22 @@ $env:QT_QPA_PLATFORM = 'offscreen'
 $env:QT_QUICK_BACKEND = 'software'
 $env:QT_PLUGIN_PATH = $stage
 $env:QML2_IMPORT_PATH = Join-Path $stage 'qml'
-& (Join-Path $stage 'qtmaps.exe') --version
-if ($LASTEXITCODE -ne 0) { throw 'Deployed EXE version smoke failed' }
-& (Join-Path $stage 'qtmaps.exe') --blank-probe --exit-after 2 --disable-instrumentation
-if ($LASTEXITCODE -ne 0) { throw 'Deployed EXE blank-window smoke failed' }
+function Invoke-SmokeProbe([string]$Name, [string[]]$ProbeArgs) {
+    Write-Host "Running $Name smoke..."
+    $pOut = Join-Path $output "$Name.stdout.log"
+    $pErr = Join-Path $output "$Name.stderr.log"
+    $proc = Start-Process -FilePath (Join-Path $stage 'qtmaps.exe') -ArgumentList $ProbeArgs -PassThru -RedirectStandardOutput $pOut -RedirectStandardError $pErr
+    if (-not $proc.WaitForExit(20000)) {
+        $proc.Kill()
+        $log = (Get-Content -Raw $pOut -ErrorAction SilentlyContinue) + (Get-Content -Raw $pErr -ErrorAction SilentlyContinue)
+        throw "Deployed EXE $Name smoke timed out after 20s: $log"
+    }
+    $log = (Get-Content -Raw $pOut -ErrorAction SilentlyContinue) + (Get-Content -Raw $pErr -ErrorAction SilentlyContinue)
+    if ($proc.ExitCode -ne 0) { throw "Deployed EXE $Name smoke failed (exit $($proc.ExitCode)): $log" }
+    Write-Host "$Name smoke passed"
+}
+Invoke-SmokeProbe 'version' @('--version')
+Invoke-SmokeProbe 'blank-probe' @('--blank-probe', '--exit-after', '2', '--disable-instrumentation')
 if ($MapLibreInstall) {
     $probeOut = Join-Path $output 'maplibre-probe.stdout.log'
     $probeErr = Join-Path $output 'maplibre-probe.stderr.log'
@@ -86,6 +98,8 @@ if ($MapLibreInstall) {
 
 $archive = Join-Path $output 'qtmaps-windows-diagnostic-qt51518.zip'
 if (Test-Path $archive) { Remove-Item $archive }
-Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $archive
+Write-Host "Creating diagnostic ZIP: $archive"
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+[System.IO.Compression.ZipFile]::CreateFromDirectory($stage, $archive)
 Get-FileHash -Algorithm SHA256 $archive | Format-List
 Write-Host "Diagnostic ZIP: $archive"
