@@ -179,23 +179,38 @@ jobs:
           $expected = ((Get-Content (Join-Path $artifact 'SHA256SUMS') -Raw).Trim() -split '\s+')[0]
           $actual = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant()
           if ($actual -ne $expected) { throw "Artifact SHA-256 mismatch: $actual" }
+          Write-Host "SHA-256 OK: $actual"
           $stage = Join-Path $env:RUNNER_TEMP 'qtmaps-extracted'
-          Expand-Archive -Path $zip -DestinationPath $stage
+          if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [System.IO.Compression.ZipFile]::ExtractToDirectory($zip, $stage)
           $exe = Join-Path $stage 'qtmaps.exe'
           if (-not (Test-Path $exe -PathType Leaf)) { throw 'Extracted EXE is missing' }
+          $env:Path = "$stage;$env:SystemRoot\System32;$env:SystemRoot"
           $env:QT_QPA_PLATFORM = 'offscreen'
           $env:QT_QUICK_BACKEND = 'software'
           $env:QT_PLUGIN_PATH = $stage
           $env:QML2_IMPORT_PATH = Join-Path $stage 'qml'
-          & $exe --version
-          if ($LASTEXITCODE -ne 0) { throw ("Extracted EXE version smoke failed (exit 0x{0:X8})" -f $LASTEXITCODE) }
-          & $exe --blank-probe --exit-after 2 --disable-instrumentation
-          if ($LASTEXITCODE -ne 0) { throw ("Extracted EXE blank-window smoke failed (exit 0x{0:X8})" -f $LASTEXITCODE) }
-          $stdout = Join-Path $env:RUNNER_TEMP 'maplibre-smoke.stdout.log'
-          $stderr = Join-Path $env:RUNNER_TEMP 'maplibre-smoke.stderr.log'
-          $probe = Start-Process -FilePath $exe -ArgumentList @('--maplibre-probe', '--exit-after', '3', '--disable-instrumentation') -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
-          if (-not $probe.WaitForExit(15000)) { $probe.Kill(); throw 'Extracted MapLibre probe timed out' }
-          $log = (Get-Content $stdout -Raw) + (Get-Content $stderr -Raw)
-          if ($probe.ExitCode -ne 0 -or $log -notmatch 'availableServiceProviders=.*maplibre') {
+          function Invoke-ExtractedProbe([string]$Name, [string[]]$ProbeArgs) {
+            Write-Host "Running extracted $Name smoke..."
+            $pOut = Join-Path $env:RUNNER_TEMP "$Name.stdout.log"
+            $pErr = Join-Path $env:RUNNER_TEMP "$Name.stderr.log"
+            $proc = Start-Process -FilePath $exe -ArgumentList $ProbeArgs -WorkingDirectory $stage -PassThru -RedirectStandardOutput $pOut -RedirectStandardError $pErr
+            if (-not $proc.WaitForExit(20000)) {
+              $proc.Kill()
+              $log = (Get-Content -Raw $pOut -ErrorAction SilentlyContinue) + (Get-Content -Raw $pErr -ErrorAction SilentlyContinue)
+              throw "Extracted $Name smoke timed out after 20s: $log"
+            }
+            $log = (Get-Content -Raw $pOut -ErrorAction SilentlyContinue) + (Get-Content -Raw $pErr -ErrorAction SilentlyContinue)
+            if ($proc.ExitCode -ne 0) {
+              throw ("Extracted $Name smoke failed (exit 0x{0:X8}): {1}" -f $proc.ExitCode, $log)
+            }
+            Write-Host "Extracted $Name smoke passed"
+            return $log
+          }
+          Invoke-ExtractedProbe 'version' @('--version') | Out-Null
+          Invoke-ExtractedProbe 'blank-probe' @('--blank-probe', '--exit-after', '2', '--disable-instrumentation') | Out-Null
+          $log = Invoke-ExtractedProbe 'maplibre-probe' @('--maplibre-probe', '--exit-after', '3', '--disable-instrumentation')
+          if ($log -notmatch 'availableServiceProviders=.*maplibre') {
             throw "Extracted MapLibre provider probe failed: $log"
           }
