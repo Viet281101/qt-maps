@@ -36,7 +36,7 @@
 
 namespace {
 
-QByteArray httpGet(const QString &baseUrl, const QByteArray &path)
+QByteArray httpRequest(const QString &baseUrl, const QByteArray &request)
 {
     const quint16 port = baseUrl.section(QLatin1Char(':'), -1).toUShort();
     QTcpSocket socket;
@@ -44,7 +44,7 @@ QByteArray httpGet(const QString &baseUrl, const QByteArray &path)
     if (!socket.waitForConnected(2000)) {
         return QByteArray();
     }
-    socket.write("GET " + path + " HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n");
+    socket.write(request);
     socket.waitForBytesWritten(2000);
     QByteArray response;
     while (socket.waitForReadyRead(2000)) {
@@ -52,6 +52,18 @@ QByteArray httpGet(const QString &baseUrl, const QByteArray &path)
     }
     response += socket.readAll();
     return response;
+}
+
+QByteArray httpGet(const QString &baseUrl, const QByteArray &path)
+{
+    return httpRequest(baseUrl,
+                       "GET " + path + " HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n");
+}
+
+QByteArray oversizedHeaderResponse(const QString &baseUrl)
+{
+    return httpRequest(baseUrl,
+                       "GET /healthz HTTP/1.1\r\nX-Padding: " + QByteArray(8192, 'a') + "\r\n\r\n");
 }
 
 class FakeTileSource final : public qtmaps::map::TileSource
@@ -326,6 +338,8 @@ private slots:
             httpGet(source.baseUrl(), QByteArrayLiteral("/tiles/12/3251/1803.png"));
         QVERIFY(tile.startsWith(QByteArrayLiteral("HTTP/1.1 200")));
         QVERIFY(tile.endsWith(QByteArrayLiteral("png-fixture")));
+        QVERIFY(oversizedHeaderResponse(source.baseUrl())
+                    .startsWith(QByteArrayLiteral("HTTP/1.1 400")));
         QSignalSpy stopped(&source, &qtmaps::map::RasterTileSource::stopped);
         source.stopAsync();
         QVERIFY(stopped.wait(5000));
@@ -422,6 +436,8 @@ private slots:
         const QByteArray health = httpGet(source.baseUrl(), QByteArrayLiteral("/healthz"));
         QVERIFY(health.startsWith(QByteArrayLiteral("HTTP/1.1 200")));
         QVERIFY(health.endsWith(QByteArrayLiteral("ok\n")));
+        QVERIFY(oversizedHeaderResponse(source.baseUrl())
+                    .startsWith(QByteArrayLiteral("HTTP/1.1 400")));
         const QByteArray style = httpGet(source.baseUrl(), QByteArrayLiteral("/style/style.json"));
         QVERIFY(style.contains(source.baseUrl().toUtf8()));
         QVERIFY(!style.contains(QByteArrayLiteral("__QTMAPS_BASE_URL__")));

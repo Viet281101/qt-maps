@@ -205,13 +205,13 @@ private:
     {
         const QByteArray request =
             socket->property("requestBuffer").toByteArray() + socket->readAll();
+        if (request.size() > 8192) {
+            writeResponse(socket, 400, QByteArrayLiteral("text/plain"),
+                          QByteArrayLiteral("request headers too large\n"));
+            return;
+        }
         if (!request.contains("\r\n\r\n")) {
-            if (request.size() > 8192) {
-                writeResponse(socket, 400, QByteArrayLiteral("text/plain"),
-                              QByteArrayLiteral("request headers too large\n"));
-            } else {
-                socket->setProperty("requestBuffer", request);
-            }
+            socket->setProperty("requestBuffer", request);
             return;
         }
         const QList<QByteArray> requestLine = request.left(request.indexOf("\r\n")).split(' ');

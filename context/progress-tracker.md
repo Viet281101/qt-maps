@@ -18,9 +18,9 @@ benchmark artifacts remain ignored.
   24/24 on 2026-11-17. Issue #64 is closed; both issue and PR are `Done`
   in Project #6, verified on 2026-11-18.
 - Unit 14A/14C/14B merged in PRs #73/#78/#80; #71/#74/#75/#77/#79 are `Done`.
-  PR #82 merged as `73898ebe`; its exact-main CI, offline real-data VM,
-  30/30 reference matrix and orthography observation passed. PR #83 carries
-  the soak performance repair; the v1.0 tag remains gated by exact-main review.
+  PR #83 repaired the soak regression. Linux `v1.0` was tagged at
+  `bafea54` on 2026-12-03 after exact-main CI, the reference matrix and soak,
+  and offline real-data VM acceptance. See [#81](https://github.com/Viet281101/qt-maps/issues/81).
 - The active GitHub milestone is `Post-demo stabilization` with no due date.
 - [PR #53](https://github.com/Viet281101/qt-maps/pull/53) merged as `15d198a`
   on 2026-11-15 and closed #16. Project #6 records both items as `Done`.
@@ -89,44 +89,16 @@ simulated presentation.
   a performance benchmark.
 - Qt 5.15.18 requirements preflight passes; Qt 5.15.13 is comparison-only.
 
-## Unit 09 — Offline search integration (completed locally 2026-11-15)
+## Units 09–10 — Search and orthography
 
-- The approved local Geofabrik PBF was extracted offline into 9,094 named
-  Hanoi records and packaged as ignored `hanoi-search-20261115-v1-r1`.
-  `places.sqlite` is 1,060,864 bytes, under the 20 MiB cap; its manifest
-  records the 2026-10-23 source retrieval date, PBF SHA-256, ODbL attribution,
-  Hanoi bounds, and database checksum.
-- `PlaceSearchController` validates and opens the package on a worker thread,
-  queries bounded normalized FTS5 results there, labels the real OSM source in
-  the UI, and preserves visibly labelled fixture search if the package is
-  absent, corrupt, or incompatible. No remote geocoding path exists.
-- Automated Release evidence: search controller, FTS5 spike, package builder,
-  extractor, and QML routing suites passed. Direct-GPU visual review captured
-  vector and raster at 900x580, 1366x768, and 1920x1080 under
-  `generated/unit-09/visual-review-20261115-final-capped/`; it is visual evidence,
-  not a benchmark. Run the isolated `make ... review` gate before merging #62.
-
-## Unit 10 — Licensed orthography integration (active 2026-11-15)
-- The owner supplied the ignored local Sentinel-2C L2A ZIP
-  `S2C_MSIL2A_20261014T032711_N0513_R018_T48QWJ_20261014T082606.SAFE.zip`.
-  Its SHA-256 is
-  `e2de4c393374dd82b059dd69be14cb16e696cc1ef7d59418bf19d5d896f75232`; metadata
-  confirms the 2026-10-14 acquisition, processing baseline 05.13, EPSG:32648,
-  B02/B03/B04 10 m inputs, and 12.59245% declared cloud cover.
-- The local-only preparation pipeline generated the complete Hanoi z12--z15
-  RGB tree (226 tiles). The offline package builder produced the ignored
-  `hanoi-orthography-20261115-s2-l2a-v2` package: 14,700,544 bytes, below the
-  100 MiB cap, with MBTiles SHA-256
-  `6286ce7d3956d83d324619f879d1b11d7a05f59cfc833c22319700da63370e70`.
-- The application validates the orthography manifest and MBTiles checksum on a
-  lazy worker, offers an explicit local 10 m layer, preserves Sentinel and OSM
-  attribution, limits the layer to z15, and reports missing/corrupt packages
-  without a remote fallback. The visual-review harness captured the active
-  layer at 900x580, 1366x768, and 1920x1080; this is functional evidence only.
-- [PR #63](https://github.com/Viet281101/qt-maps/pull/63) merged the Unit 10
-  integration as `71ee64e`; raw imagery and generated artifacts are
-  intentionally absent from its diff. It satisfies four #15 acceptance items;
-  the short Release performance observation remains deferred by the i915 freeze.
+- Unit 09 merged in [PR #62](https://github.com/Viet281101/qt-maps/pull/62).
+  The bounded Hanoi SQLite FTS5 package contains 9,094 named OSM records.
+  Its checksum, attribution and integration evidence are in that PR.
+- Unit 10 merged in [PR #63](https://github.com/Viet281101/qt-maps/pull/63).
+  The local Sentinel-2 L2A package has 226 complete Hanoi z12–z15 tiles,
+  weighs 14,700,544 bytes and records source SHA-256
+  `e2de4c393374dd82b059dd69be14cb16e696cc1ef7d59418bf19d5d896f75232`.
+  Final direct-i915 observation passed and closed #15 on 2026-12-03.
 
 ## Unit 11 — Offline readiness and application preferences (completed)
 - PR #66 is represented by `5436b2d` on the local `main`; the controller
@@ -202,12 +174,12 @@ simulated presentation.
   1% low 34.531, summary SHA `8998bd84926460e0cdbc3d5eec3a54f23e6312f243bb3fb8a71312d39b0d0d1c`).
   The PR #83 CI app passed 30/30 locked matrix runs (82/82 thresholds, summary
   SHA `f4227fec57e478fb82adcbaed33ff5ab0d7939f22e637364628bcd218d237ab5`).
-  CI artifact smoke and isolated `make review` passed 25/25; exact-main
-  candidate and tag remain pending.
+  The final `bafea54` CI artifact passed 25 tests and offline smoke.
+  The reference run passed 82/82 matrix checks and all 12 soak checks.
   Exact criteria, estimates and dependencies: [#81](https://github.com/Viet281101/qt-maps/issues/81),
-  merged [PR #82](https://github.com/Viet281101/qt-maps/pull/82), draft
-  [PR #83](https://github.com/Viet281101/qt-maps/pull/83) (`In Progress`, P1,
-  After Demo in Project #6), and the [v1.0 completion plan](feature-specs/v1-linux-release-completion-plan.md).
+  merged [PR #82](https://github.com/Viet281101/qt-maps/pull/82) and
+  [PR #83](https://github.com/Viet281101/qt-maps/pull/83), and the
+  [v1.0 completion plan](feature-specs/v1-linux-release-completion-plan.md).
 
 ## Risks and decisions requiring the owner
 
@@ -222,7 +194,47 @@ simulated presentation.
 4. The national graph build fits this host. The owner approved a public
    synthetic runtime preview with seven-day retention and internal real-data
    handoff to the owner only. The owner approved the synthetic candidate's
-   runtime notices and source on 2026-12-02; exact-main final review remains.
+   runtime notices and source on 2026-12-02. Final acceptance is in #81.
+
+## Post-v1.0 startup refactor
+
+- On `codex/refactor-startup-cli` from `bafea54`, moved CLI registration and
+  startup package path precedence into `app/StartupOptions`. Startup services,
+  preflight, package validation, and QML wiring retain their existing entry points.
+- Short-lived package activation, rollback, and internal startup helper commands
+  now live in `app/StartupCommands`; the existing command tests cover them.
+- The executable smoke test covers explicit override, absent orthography,
+  invalid bundle handling, and cancellation of a stalled metadata read.
+- Both Qt 5.15.18 Release builds passed 25/25 tests. Help, version, and CLI
+  errors matched, and the expanded smoke passed against both binaries.
+- The maneuver list and its scroll indicator now live in `ManeuverList.qml`.
+  The route panel retains endpoint entry and navigation controls; the QML
+  review exercises the same object names and compact viewport behavior.
+- The final `4173912` Release executable passed the Latitude 5480 matrix:
+  30/30 runs and 82/82 locked checks; summary SHA-256
+  `035dfd8c9729206cfbe58e5c645f9f0ce919184cf904fd8ba74fe70c9b8a87c8`.
+  Its 1,800-second offline replay passed 12/12 checks: 1% low 21.128 FPS,
+  average 40.485 FPS and tree PSS average 327.245 MiB; summary SHA-256
+  `3de93f7b56b22426302abbabbba8e1398f7b46f66eba963823464ed6f7b2f7e5`.
+- The remaining render and Valhalla process code was audited. The render change
+  is confined to the maneuver list; `MapCanvas` provider lifecycle and the
+  tested `ValhallaServiceManager` state machine require no further changes
+  for this maintenance pass. New behavior changes need separately scoped work.
+- Offline bundle/routing activation and rollback replace symlink pointers
+  atomically under a directory lock; dangling links cannot redirect writes,
+  and regular-file pointer entries are rejected before mutation.
+- Both loopback tile servers reject completed HTTP requests above 8192 bytes.
+  Tests cover dangling/non-pointer entries and oversized requests: 25/25 pass.
+- Commit `d5bc5f1` passed the Latitude 5480 real-data matrix: 30/30 runs,
+  82/82 locked checks, 2/2 sampler checks; summary SHA-256
+  `f911f12bd84bd7df418ac324b23b3d604be17e64e21c91ad4555cb07e7900d0a`.
+  The 1,800-second offline soak passed 12/12 plus 2/2 sampler checks: average
+  41.174 FPS, 1% low 21.009 FPS, frame p95 34.532 ms, PSS 330.781 MiB;
+  summary SHA-256 `2604ee305252ccdd33f98dfe619472d36f7439008947367a15c6b19d1c5bac59`.
+  Both used the approved Valhalla shared-cache 128 MiB config and port 18012.
+- [PR #85](https://github.com/Viet281101/qt-maps/pull/85) tracks
+  [#84](https://github.com/Viet281101/qt-maps/issues/84) in milestone
+  `Post-demo stabilization`; both are `In Progress / P1 / After Demo` in Project #6.
 
 ## Working rules
 
