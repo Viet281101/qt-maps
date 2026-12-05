@@ -188,9 +188,9 @@ jobs:
           $env:QT_PLUGIN_PATH = $stage
           $env:QML2_IMPORT_PATH = Join-Path $stage 'qml'
           & $exe --version
-          if ($LASTEXITCODE -ne 0) { throw 'Extracted EXE version smoke failed' }
+          if ($LASTEXITCODE -ne 0) { throw ("Extracted EXE version smoke failed (exit 0x{0:X8})" -f $LASTEXITCODE) }
           & $exe --blank-probe --exit-after 2 --disable-instrumentation
-          if ($LASTEXITCODE -ne 0) { throw 'Extracted EXE blank-window smoke failed' }
+          if ($LASTEXITCODE -ne 0) { throw ("Extracted EXE blank-window smoke failed (exit 0x{0:X8})" -f $LASTEXITCODE) }
           $stdout = Join-Path $env:RUNNER_TEMP 'maplibre-smoke.stdout.log'
           $stderr = Join-Path $env:RUNNER_TEMP 'maplibre-smoke.stderr.log'
           $probe = Start-Process -FilePath $exe -ArgumentList @('--maplibre-probe', '--exit-after', '3', '--disable-instrumentation') -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr

@@ -62,6 +62,14 @@ if ($MapLibreInstall) {
     Copy-Item (Join-Path $maplibre 'qml/MapLibre/*') (Join-Path $stage 'qml/MapLibre')
 }
 
+if ($env:QTMAPS_VCPKG_ROOT) {
+    # windeployqt copies Qt5*.dll but skips vcpkg third-party runtime DLLs (zlib1, pcre2, icu, sqlite3, etc.).
+    Get-ChildItem -Path (Join-Path $qt 'bin') -Filter '*.dll' -File | Where-Object { $_.Name -notlike 'Qt5*' } | ForEach-Object {
+        $dest = Join-Path $stage $_.Name
+        if (-not (Test-Path $dest)) { Copy-Item $_.FullName $dest }
+    }
+}
+$env:Path = "$stage;$env:SystemRoot\System32;$env:SystemRoot"
 $env:QT_QPA_PLATFORM = 'offscreen'
 $env:QT_QUICK_BACKEND = 'software'
 $env:QT_PLUGIN_PATH = $stage
