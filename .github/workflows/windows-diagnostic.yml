@@ -3,6 +3,7 @@ name: Windows diagnostic Qt 5.15.18
 on:
   pull_request:
     paths:
+      - 'CMakeLists.txt'
       - '.github/workflows/windows-diagnostic.yml'
       - 'tools/ci/windows-*.ps1'
       - 'tools/ci/windows-vcpkg/vcpkg.json'
