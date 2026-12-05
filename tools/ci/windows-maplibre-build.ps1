@@ -39,6 +39,22 @@ if ($env:QTMAPS_VCPKG_ROOT) {
     $cmakeArgs += '-DVCPKG_TARGET_TRIPLET=x64-windows'
     $cmakeArgs += "-DVCPKG_INSTALLED_DIR=$(Split-Path $qt -Parent)"
 }
+if ($env:QTMAPS_VCPKG_ROOT) {
+    # vcpkg Qt links the system zlib and ships no QtZlib/zlib.h, but MapLibre's
+    # Windows+Qt sources include <QtZlib/zlib.h>. Forward that name to vcpkg's
+    # zlib header and link its import library explicitly.
+    $zlibHeader = Join-Path $qt 'include/zlib.h'
+    $zlibLib = Join-Path $qt 'lib/zlib.lib'
+    foreach ($file in @($zlibHeader, $zlibLib)) {
+        if (-not (Test-Path -Path $file -PathType Leaf)) { throw "vcpkg zlib is missing: $file" }
+    }
+    $shim = Join-Path $output 'qtzlib-shim'
+    New-Item -ItemType Directory -Force -Path (Join-Path $shim 'QtZlib') | Out-Null
+    Set-Content -Path (Join-Path $shim 'QtZlib/zlib.h') -Value '#include <zlib.h>' -Encoding ascii
+    # Environment flags are appended to CMake's defaults (/EHsc etc.), unlike -DCMAKE_CXX_FLAGS.
+    $env:CXXFLAGS = "/I`"$shim`" /I`"$(Join-Path $qt 'include')`""
+    $env:LDFLAGS = "/LIBPATH:`"$(Join-Path $qt 'lib')`" /DEFAULTLIB:zlib.lib"
+}
 & cmake @cmakeArgs
 if ($LASTEXITCODE -ne 0) { throw 'MapLibre Windows CMake configure failed; check Qt 5.15.18 private development headers' }
 & cmake --build $build --parallel 2

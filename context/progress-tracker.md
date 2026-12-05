@@ -158,7 +158,15 @@ simulated presentation.
   boundary; Linux Release passed 25/25 and Linux CI passed. Windows run
   #47337380205 built pinned vcpkg Qt 5.15.18 and passed MSVC/module preflight,
   then failed cloning MapLibre's Wagyu fixtures at the Windows path limit.
-  CI now uses Git long paths and a shorter MapLibre root; ZIP proof is pending.
+  CI now uses Git long paths and a shorter MapLibre root; the ZIP will also be
+  extracted, hash-checked and smoked on a separate clean Windows runner.
+  Rerun #47354510151 (2026-12-04) cleared the clone and cached the Qt kit, then
+  failed at MapLibre core compile step 344/413: `mbtiles_file_source.cpp` cannot
+  open `QtZlib/zlib.h` (MSVC C1083; the source-built Qt kit lacks the bundled
+  zlib headers). Uncommitted fix in `tools/ci/windows-maplibre-build.ps1`: a
+  `QtZlib/zlib.h` shim forwarding to vcpkg's `zlib.h`, plus `/DEFAULTLIB:zlib.lib`.
+  The fix and clean-runner extraction smoke job are queued for rerun on
+  GitHub Actions and remain **unverified** until CI passes. No Windows EXE/ZIP exists yet.
   Activation also needs a Windows pointer format (`QFile::link` needs `.lnk`);
   native performance still requires platform metrics and thresholds.
   Unit 12/13 activation evidence: [PR #67](https://github.com/Viet281101/qt-maps/pull/67)

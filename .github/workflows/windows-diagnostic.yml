@@ -157,3 +157,44 @@ jobs:
             generated/windows-diagnostic/SHA256SUMS
           retention-days: 7
           if-no-files-found: error
+
+  windows-extracted-smoke:
+    needs: windows-diagnostic
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - name: Download the Windows diagnostic artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: qtmaps-windows-diagnostic-qt51518
+          path: ${{ runner.temp }}\qtmaps-artifact
+
+      - name: Verify SHA-256 and smoke the extracted EXE on a clean runner
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $artifact = Join-Path $env:RUNNER_TEMP 'qtmaps-artifact'
+          $zip = Join-Path $artifact 'qtmaps-windows-diagnostic-qt51518.zip'
+          $expected = ((Get-Content (Join-Path $artifact 'SHA256SUMS') -Raw).Trim() -split '\s+')[0]
+          $actual = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "Artifact SHA-256 mismatch: $actual" }
+          $stage = Join-Path $env:RUNNER_TEMP 'qtmaps-extracted'
+          Expand-Archive -Path $zip -DestinationPath $stage
+          $exe = Join-Path $stage 'qtmaps.exe'
+          if (-not (Test-Path $exe -PathType Leaf)) { throw 'Extracted EXE is missing' }
+          $env:QT_QPA_PLATFORM = 'offscreen'
+          $env:QT_QUICK_BACKEND = 'software'
+          $env:QT_PLUGIN_PATH = $stage
+          $env:QML2_IMPORT_PATH = Join-Path $stage 'qml'
+          & $exe --version
+          if ($LASTEXITCODE -ne 0) { throw 'Extracted EXE version smoke failed' }
+          & $exe --blank-probe --exit-after 2 --disable-instrumentation
+          if ($LASTEXITCODE -ne 0) { throw 'Extracted EXE blank-window smoke failed' }
+          $stdout = Join-Path $env:RUNNER_TEMP 'maplibre-smoke.stdout.log'
+          $stderr = Join-Path $env:RUNNER_TEMP 'maplibre-smoke.stderr.log'
+          $probe = Start-Process -FilePath $exe -ArgumentList @('--maplibre-probe', '--exit-after', '3', '--disable-instrumentation') -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          if (-not $probe.WaitForExit(15000)) { $probe.Kill(); throw 'Extracted MapLibre probe timed out' }
+          $log = (Get-Content $stdout -Raw) + (Get-Content $stderr -Raw)
+          if ($probe.ExitCode -ne 0 -or $log -notmatch 'availableServiceProviders=.*maplibre') {
+            throw "Extracted MapLibre provider probe failed: $log"
+          }
