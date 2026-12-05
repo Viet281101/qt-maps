@@ -11,6 +11,7 @@
 | Layer | Technology | Status | Role |
 | --- | --- | --- | --- |
 | Platform | Linux desktop | Committed | Development and target platform |
+| Windows trial | Windows 11 x86-64 | Proposed; owner authorized CI artifact work after v1.0 | Portable build and smoke target; native display and company policy remain unverified |
 | UI/runtime | Qt 5.15.18, QML, Qt Quick | Committed baseline; Qt 5.15.13 retained for comparison only | Application lifecycle and user interface |
 | Language | C++ with C++14 as the proposed project level | Qt/C++ committed; language level proposed | Native application and service integration |
 | Build system | CMake with Ninja | Committed; Release path validated in accepted unit 01 environment scope | Primary configure/generate/build path; exact commands are recorded in `progress-tracker.md` and `code-standards.md` |

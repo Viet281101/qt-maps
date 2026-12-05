@@ -29,15 +29,27 @@ if(NOT QTMAPS_QMAKE_EXECUTABLE)
     message(FATAL_ERROR "Qt5::qmake has no executable location.")
 endif()
 execute_process(
+    COMMAND "${QTMAPS_QMAKE_EXECUTABLE}" -query QT_INSTALL_QML
+    RESULT_VARIABLE QTMAPS_QT_QML_QUERY_RESULT
+    OUTPUT_VARIABLE QTMAPS_QT_QML_DIR
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+)
+execute_process(
     COMMAND "${QTMAPS_QMAKE_EXECUTABLE}" -query QT_INSTALL_ARCHDATA
     RESULT_VARIABLE QTMAPS_QT_ARCHDATA_QUERY_RESULT
     OUTPUT_VARIABLE QTMAPS_QT_ARCHDATA
     OUTPUT_STRIP_TRAILING_WHITESPACE
 )
-if(NOT QTMAPS_QT_ARCHDATA_QUERY_RESULT EQUAL 0 OR NOT IS_DIRECTORY "${QTMAPS_QT_ARCHDATA}/qml")
-    message(FATAL_ERROR
-        "Could not locate the QML runtime from ${QTMAPS_QMAKE_EXECUTABLE}. "
-        "Expected QT_INSTALL_ARCHDATA/qml, got '${QTMAPS_QT_ARCHDATA}'.")
+if(NOT (QTMAPS_QT_QML_QUERY_RESULT EQUAL 0 AND IS_DIRECTORY "${QTMAPS_QT_QML_DIR}"))
+    if(QTMAPS_QT_ARCHDATA_QUERY_RESULT EQUAL 0 AND IS_DIRECTORY "${QTMAPS_QT_ARCHDATA}/qml")
+        set(QTMAPS_QT_QML_DIR "${QTMAPS_QT_ARCHDATA}/qml")
+    elseif(QTMAPS_QT_ARCHDATA_QUERY_RESULT EQUAL 0 AND IS_DIRECTORY "${QTMAPS_QT_ARCHDATA}/../../qml")
+        get_filename_component(QTMAPS_QT_QML_DIR "${QTMAPS_QT_ARCHDATA}/../../qml" ABSOLUTE)
+    else()
+        message(FATAL_ERROR
+            "Could not locate the QML runtime from ${QTMAPS_QMAKE_EXECUTABLE}. "
+            "Checked QT_INSTALL_QML ('${QTMAPS_QT_QML_DIR}') and QT_INSTALL_ARCHDATA ('${QTMAPS_QT_ARCHDATA}').")
+    endif()
 endif()
 
 if(Qt5Core_VERSION_STRING VERSION_LESS QTMAPS_MIN_QT_VERSION)
@@ -67,6 +79,14 @@ if(Git_FOUND)
     endif()
 endif()
 
+if(WIN32)
+    set(QTMAPS_PROCESS_SAMPLER_SOURCE src/perf/ProcessTreeSamplerWindows.cpp)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set(QTMAPS_PROCESS_SAMPLER_SOURCE src/perf/ProcessTreeSampler.cpp)
+else()
+    message(FATAL_ERROR "QtMaps process sampling has no implementation for this platform")
+endif()
+
 add_library(qtmaps_perf STATIC
     src/perf/BenchmarkCsvWriter.cpp
     src/perf/BenchmarkCsvWriter.h
@@ -78,7 +98,8 @@ add_library(qtmaps_perf STATIC
     src/perf/PerformanceMonitor.h
     src/perf/ProcessCsvWriter.cpp
     src/perf/ProcessCsvWriter.h
-    src/perf/ProcessTreeSampler.cpp
+    ${QTMAPS_PROCESS_SAMPLER_SOURCE}
+    src/perf/ProcessTreeSamplerCommon.cpp
     src/perf/ProcessTreeSampler.h
 )
 target_include_directories(qtmaps_perf PUBLIC "${CMAKE_SOURCE_DIR}/src")
@@ -351,7 +372,7 @@ if(BUILD_TESTING)
     target_link_libraries(qtmaps_offline_package_contract_tests PRIVATE qtmaps_app_core Qt5::Test)
     add_test(NAME qtmaps_offline_package_contract_tests COMMAND qtmaps_offline_package_contract_tests)
     set_tests_properties(qtmaps_app_preferences_tests PROPERTIES
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QML2_IMPORT_PATH=${QTMAPS_QT_ARCHDATA}/qml;QT_QUICK_BACKEND=software")
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QML2_IMPORT_PATH=${QTMAPS_QT_QML_DIR};QT_QUICK_BACKEND=software")
 
     add_executable(qtmaps_search_fts5_spike_tests tests/search/tst_SearchFts5Spike.cpp)
     target_link_libraries(qtmaps_search_fts5_spike_tests PRIVATE Qt5::Sql Qt5::Test)
@@ -406,6 +427,6 @@ if(BUILD_TESTING)
     add_test(NAME qtmaps_routing_qml_tests COMMAND qtmaps_routing_qml_tests)
     set_tests_properties(qtmaps_routing_qml_tests PROPERTIES
         ENVIRONMENT
-            "QT_QPA_PLATFORM=offscreen;QML2_IMPORT_PATH=${QTMAPS_QT_ARCHDATA}/qml;QT_QUICK_BACKEND=software")
+            "QT_QPA_PLATFORM=offscreen;QML2_IMPORT_PATH=${QTMAPS_QT_QML_DIR};QT_QUICK_BACKEND=software")
 
 endif()

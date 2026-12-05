@@ -122,7 +122,25 @@ simulated presentation.
   evidence is in `docs/rehearsal/unit-14a-7480-vm-results.md`; Unit 14C Linux
   CI passed 24/24 non-benchmark tests and networkless synthetic fixture smoke
   in [run #45760887328](https://github.com/Viet281101/qt-maps/actions/runs/45760887328).
-  Unit 14B records Windows readiness only; native Windows remains optional.
+  [#86](https://github.com/Viet281101/qt-maps/issues/86) and draft
+  [PR #87](https://github.com/Viet281101/qt-maps/pull/87) track Unit 14B Windows
+  CI in the Post-demo milestone and Project #6 (P2, After Demo, In Progress); native
+  build, deployment, and target behavior are not yet verified.
+  The Linux process sampler was isolated with an explicit Windows-unavailable
+  boundary; Linux Release passed 25/25 and Linux CI passed. Windows run
+  #47337380205 built pinned vcpkg Qt 5.15.18 and passed MSVC/module preflight,
+  then failed cloning MapLibre's Wagyu fixtures at the Windows path limit.
+  CI now uses Git long paths and a shorter MapLibre root; the ZIP will also be
+  extracted, hash-checked and smoked on a separate clean Windows runner.
+  Rerun #47354510151 (2026-12-04) cleared the clone and cached the Qt kit, then
+  failed at MapLibre core compile step 344/413: `mbtiles_file_source.cpp` cannot
+  open `QtZlib/zlib.h` (MSVC C1083; the source-built Qt kit lacks the bundled
+  zlib headers). Uncommitted fix in `tools/ci/windows-maplibre-build.ps1`: a
+  `QtZlib/zlib.h` shim forwarding to vcpkg's `zlib.h`, plus `/DEFAULTLIB:zlib.lib`.
+  The fix and clean-runner extraction smoke job are queued for rerun on
+  GitHub Actions and remain **unverified** until CI passes. No Windows EXE/ZIP exists yet.
+  Activation also needs a Windows pointer format (`QFile::link` needs `.lnk`);
+  native performance still requires platform metrics and thresholds.
   Unit 12/13 activation evidence: [PR #67](https://github.com/Viet281101/qt-maps/pull/67)
   and [PR #70](https://github.com/Viet281101/qt-maps/pull/70).
   #15 and Unit 14 issues #71/#74/#75/#77/#79 are closed and `Done`.

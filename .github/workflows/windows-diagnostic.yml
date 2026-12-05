@@ -1,0 +1,216 @@
+name: Windows diagnostic Qt 5.15.18
+
+on:
+  pull_request:
+    paths:
+      - 'CMakeLists.txt'
+      - '.github/workflows/windows-diagnostic.yml'
+      - 'tools/ci/windows-*.ps1'
+      - 'tools/ci/windows-vcpkg/vcpkg.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-script-syntax:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse Windows PowerShell scripts
+        shell: pwsh
+        run: |
+          foreach ($file in Get-ChildItem tools/ci/windows-*.ps1) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref] $tokens, [ref] $errors) | Out-Null
+            if ($errors.Count) { throw "$($file.Name): $($errors -join '; ')" }
+            Write-Host "Syntax OK: $($file.Name)"
+          }
+
+  windows-diagnostic:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.head_ref == 'codex/windows-ci')
+    needs: windows-script-syntax
+    runs-on: ${{ vars.QTMAPS_WINDOWS_RUNNER || 'windows-2022' }}
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: seanmiddleditch/gha-setup-ninja@v5
+
+      - name: Check out pinned vcpkg for the public Qt 5.15.18 source build
+        if: vars.QTMAPS_WINDOWS_QT_ROOT == ''
+        uses: actions/checkout@v4
+        with:
+          repository: microsoft/vcpkg
+          ref: fd4e7beeab52c34a9ab70445809f1fae071cb371
+          path: generated/vcpkg
+
+      - name: Set up MSVC when selected
+        if: vars.QTMAPS_WINDOWS_TOOLCHAIN != 'mingw'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+          toolset: ${{ vars.QTMAPS_WINDOWS_MSVC_TOOLSET }}
+
+      - name: Restore the Qt 5.15.18 source-build kit
+        if: vars.QTMAPS_WINDOWS_QT_ROOT == ''
+        id: qt-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}\qtmaps-vcpkg-installed
+          key: qt51518-msvc-vcpkg-${{ hashFiles('tools/ci/windows-vcpkg/vcpkg.json') }}
+
+      - name: Build the complete Qt 5.15.18 kit from source with vcpkg
+        if: vars.QTMAPS_WINDOWS_QT_ROOT == ''
+        shell: pwsh
+        working-directory: tools/ci/windows-vcpkg
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vcpkg = Join-Path $env:GITHUB_WORKSPACE 'generated/vcpkg/vcpkg.exe'
+          & (Join-Path $env:GITHUB_WORKSPACE 'generated/vcpkg/bootstrap-vcpkg.bat') -disableMetrics
+          if ($LASTEXITCODE -ne 0) { throw 'vcpkg bootstrap failed' }
+          $install = Join-Path $env:RUNNER_TEMP 'qtmaps-vcpkg-installed'
+          & $vcpkg install --triplet x64-windows --x-install-root $install
+          if ($LASTEXITCODE -ne 0) { throw 'Qt 5.15.18 vcpkg source build failed' }
+          Add-Content -Path $env:GITHUB_ENV -Value "QTMAPS_QT_ROOT=$(Join-Path $install 'x64-windows')"
+          Add-Content -Path $env:GITHUB_ENV -Value "QTMAPS_VCPKG_ROOT=$(Join-Path $env:GITHUB_WORKSPACE 'generated/vcpkg')"
+          Add-Content -Path $env:GITHUB_ENV -Value 'QTMAPS_TOOLCHAIN=msvc'
+
+      - name: Cache the completed Qt 5.15.18 source-build kit
+        if: vars.QTMAPS_WINDOWS_QT_ROOT == '' && steps.qt-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}\qtmaps-vcpkg-installed
+          key: qt51518-msvc-vcpkg-${{ hashFiles('tools/ci/windows-vcpkg/vcpkg.json') }}
+
+      - name: Resolve the authorized Qt kit
+        if: vars.QTMAPS_WINDOWS_QT_ROOT != ''
+        shell: pwsh
+        env:
+          QTMAPS_QT_ARCHIVE_URL: ${{ secrets.QTMAPS_WINDOWS_QT_ARCHIVE_URL }}
+          QTMAPS_QT_ARCHIVE_SHA256: ${{ secrets.QTMAPS_WINDOWS_QT_ARCHIVE_SHA256 }}
+          QTMAPS_QT_ARCHIVE_TOKEN: ${{ secrets.QTMAPS_WINDOWS_QT_ARCHIVE_TOKEN }}
+          QTMAPS_QT_EXTRACT_ROOT: ${{ vars.QTMAPS_WINDOWS_QT_EXTRACT_ROOT }}
+          QTMAPS_QT_ROOT: ${{ vars.QTMAPS_WINDOWS_QT_ROOT }}
+          QTMAPS_COMPILER_BIN: ${{ vars.QTMAPS_WINDOWS_COMPILER_BIN }}
+          QTMAPS_TOOLCHAIN: ${{ vars.QTMAPS_WINDOWS_TOOLCHAIN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not $env:QTMAPS_QT_ROOT) { throw 'Set repository variable QTMAPS_WINDOWS_QT_ROOT to the installed kit path' }
+          if ($env:QTMAPS_QT_ARCHIVE_URL) {
+            if (-not $env:QTMAPS_QT_ARCHIVE_SHA256 -or -not $env:QTMAPS_QT_EXTRACT_ROOT) {
+              throw 'Archive mode requires QTMAPS_WINDOWS_QT_ARCHIVE_SHA256 and QTMAPS_WINDOWS_QT_EXTRACT_ROOT'
+            }
+            $archive = Join-Path $env:RUNNER_TEMP 'qt-5.15.18-windows.zip'
+            $headers = @{}
+            if ($env:QTMAPS_QT_ARCHIVE_TOKEN) {
+              $headers['Authorization'] = "Bearer $env:QTMAPS_QT_ARCHIVE_TOKEN"
+            }
+            if ($env:QTMAPS_QT_ARCHIVE_URL -match '^https://api\.github\.com/') {
+              $headers['Accept'] = 'application/octet-stream'
+              $headers['X-GitHub-Api-Version'] = '2022-11-28'
+            }
+            Invoke-WebRequest -Uri $env:QTMAPS_QT_ARCHIVE_URL -Headers $headers -OutFile $archive
+            $actual = (Get-FileHash -Algorithm SHA256 $archive).Hash
+            if ($actual -ne $env:QTMAPS_QT_ARCHIVE_SHA256) { throw "Qt archive SHA-256 mismatch: $actual" }
+            Expand-Archive -Path $archive -DestinationPath $env:QTMAPS_QT_EXTRACT_ROOT -Force
+          }
+          if ($env:QTMAPS_TOOLCHAIN -eq 'mingw') {
+            if (-not $env:QTMAPS_COMPILER_BIN) { throw 'MinGW requires QTMAPS_WINDOWS_COMPILER_BIN' }
+            Add-Content -Path $env:GITHUB_PATH -Value $env:QTMAPS_COMPILER_BIN
+          } elseif ($env:QTMAPS_TOOLCHAIN -notin @('msvc', 'msvc2019', 'msvc2022')) {
+            throw 'Set QTMAPS_WINDOWS_TOOLCHAIN to msvc, msvc2019, msvc2022 or mingw'
+          }
+          Add-Content -Path $env:GITHUB_ENV -Value "QTMAPS_QT_ROOT=$env:QTMAPS_QT_ROOT"
+          Add-Content -Path $env:GITHUB_ENV -Value "QTMAPS_TOOLCHAIN=$env:QTMAPS_TOOLCHAIN"
+
+      - name: Preflight Qt and compiler
+        shell: pwsh
+        run: |
+          $compiler = if ($env:QTMAPS_TOOLCHAIN -eq 'mingw') { 'mingw' } else { 'msvc' }
+          & ./tools/ci/windows-qt-preflight.ps1 -QtRoot $env:QTMAPS_QT_ROOT -ExpectedToolchain $compiler
+          $tool = if ($compiler -eq 'mingw') { 'g++.exe' } else { 'cl.exe' }
+          if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { throw "Compiler missing: $tool" }
+          if (-not (Get-Command ninja.exe -ErrorAction SilentlyContinue)) { throw 'Ninja is missing' }
+
+      - name: Build MapLibre Native Qt v3.0.0 against the selected kit
+        shell: pwsh
+        run: |
+          & ./tools/ci/windows-maplibre-build.ps1 -QtRoot $env:QTMAPS_QT_ROOT -OutputRoot (Join-Path $env:RUNNER_TEMP 'mlqt')
+
+      - name: Build and smoke the deployed diagnostic ZIP
+        shell: pwsh
+        run: |
+          & ./tools/ci/windows-diagnostic-build.ps1 -QtRoot $env:QTMAPS_QT_ROOT -MapLibreInstall (Join-Path $env:RUNNER_TEMP 'mlqt/install')
+          $zip = 'generated/windows-diagnostic/qtmaps-windows-diagnostic-qt51518.zip'
+          $hash = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant()
+          "$hash  qtmaps-windows-diagnostic-qt51518.zip" | Set-Content -Encoding ascii generated/windows-diagnostic/SHA256SUMS
+
+      - name: Retain the Windows diagnostic ZIP for seven days
+        uses: actions/upload-artifact@v4
+        with:
+          name: qtmaps-windows-diagnostic-qt51518
+          path: |
+            generated/windows-diagnostic/qtmaps-windows-diagnostic-qt51518.zip
+            generated/windows-diagnostic/SHA256SUMS
+          retention-days: 7
+          if-no-files-found: error
+
+  windows-extracted-smoke:
+    needs: windows-diagnostic
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - name: Download the Windows diagnostic artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: qtmaps-windows-diagnostic-qt51518
+          path: ${{ runner.temp }}\qtmaps-artifact
+
+      - name: Verify SHA-256 and smoke the extracted EXE on a clean runner
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $artifact = Join-Path $env:RUNNER_TEMP 'qtmaps-artifact'
+          $zip = Join-Path $artifact 'qtmaps-windows-diagnostic-qt51518.zip'
+          $expected = ((Get-Content (Join-Path $artifact 'SHA256SUMS') -Raw).Trim() -split '\s+')[0]
+          $actual = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "Artifact SHA-256 mismatch: $actual" }
+          Write-Host "SHA-256 OK: $actual"
+          $stage = Join-Path $env:RUNNER_TEMP 'qtmaps-extracted'
+          if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [System.IO.Compression.ZipFile]::ExtractToDirectory($zip, $stage)
+          $exe = Join-Path $stage 'qtmaps.exe'
+          if (-not (Test-Path $exe -PathType Leaf)) { throw 'Extracted EXE is missing' }
+          $env:Path = "$stage;$env:SystemRoot\System32;$env:SystemRoot"
+          $env:QT_QPA_PLATFORM = 'offscreen'
+          $env:QT_QUICK_BACKEND = 'software'
+          $env:QT_PLUGIN_PATH = $stage
+          $env:QML2_IMPORT_PATH = Join-Path $stage 'qml'
+          function Invoke-ExtractedProbe([string]$Name, [string[]]$ProbeArgs) {
+            Write-Host "Running extracted $Name smoke..."
+            $pOut = Join-Path $env:RUNNER_TEMP "$Name.stdout.log"
+            $pErr = Join-Path $env:RUNNER_TEMP "$Name.stderr.log"
+            $proc = Start-Process -FilePath $exe -ArgumentList $ProbeArgs -WorkingDirectory $stage -PassThru -RedirectStandardOutput $pOut -RedirectStandardError $pErr
+            if (-not $proc.WaitForExit(20000)) {
+              $proc.Kill()
+              $log = (Get-Content -Raw $pOut -ErrorAction SilentlyContinue) + (Get-Content -Raw $pErr -ErrorAction SilentlyContinue)
+              throw "Extracted $Name smoke timed out after 20s: $log"
+            }
+            $log = (Get-Content -Raw $pOut -ErrorAction SilentlyContinue) + (Get-Content -Raw $pErr -ErrorAction SilentlyContinue)
+            if ($proc.ExitCode -ne 0) {
+              throw ("Extracted $Name smoke failed (exit 0x{0:X8}): {1}" -f $proc.ExitCode, $log)
+            }
+            Write-Host "Extracted $Name smoke passed"
+            return $log
+          }
+          Invoke-ExtractedProbe 'version' @('--version') | Out-Null
+          Invoke-ExtractedProbe 'blank-probe' @('--blank-probe', '--exit-after', '2', '--disable-instrumentation') | Out-Null
+          $log = Invoke-ExtractedProbe 'maplibre-probe' @('--maplibre-probe', '--exit-after', '3', '--disable-instrumentation')
+          if ($log -notmatch 'availableServiceProviders=.*maplibre') {
+            throw "Extracted MapLibre provider probe failed: $log"
+          }

@@ -13,7 +13,9 @@
 #include <QStandardPaths>
 #include <QTimer>
 
+#if defined(Q_OS_UNIX)
 #include <unistd.h>
+#endif
 
 #include <algorithm>
 #include <cstdlib>
@@ -57,7 +59,7 @@ public slots:
         if (!previous_.contains(rootPid_)) {
             writer_.close();
             processWriter_.close();
-            emit error(procError.isEmpty() ? QStringLiteral("QtMaps PID is not readable in /proc")
+            emit error(procError.isEmpty() ? QStringLiteral("QtMaps process is not readable")
                                            : procError);
             return;
         }
@@ -185,8 +187,13 @@ private:
             }
         }
         const int logicalCpuCount = std::max(1, QThread::idealThreadCount());
+#if defined(Q_OS_UNIX)
+        const long clockTicksPerSecond = ::sysconf(_SC_CLK_TCK);
+#else
+        const long clockTicksPerSecond = 1; // Sampling fails explicitly on unsupported platforms.
+#endif
         const ProcessTreeSample processSample = ProcessTreeSampler::aggregate(
-            rootPid_, current, previous_, ::sysconf(_SC_CLK_TCK), intervalSeconds, logicalCpuCount);
+            rootPid_, current, previous_, clockTicksPerSecond, intervalSeconds, logicalCpuCount);
         previous_ = current;
         previousSampleMilliseconds_ = nowMilliseconds;
 
