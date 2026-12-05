@@ -44,16 +44,18 @@ if ($env:QTMAPS_VCPKG_ROOT) {
     # Windows+Qt sources include <QtZlib/zlib.h>. Forward that name to vcpkg's
     # zlib header and link its import library explicitly.
     $zlibHeader = Join-Path $qt 'include/zlib.h'
-    $zlibLib = Join-Path $qt 'lib/zlib.lib'
-    foreach ($file in @($zlibHeader, $zlibLib)) {
-        if (-not (Test-Path -Path $file -PathType Leaf)) { throw "vcpkg zlib is missing: $file" }
+    if (-not (Test-Path -Path $zlibHeader -PathType Leaf)) { throw "vcpkg zlib header is missing: $zlibHeader" }
+    $zlibLib = Get-ChildItem -Path (Join-Path $qt 'lib') -Filter '*.lib' | Where-Object { $_.Name -match '^(zlib.*|z)\.lib$' -and $_.Name -notmatch 'd\.lib$' } | Select-Object -First 1
+    if (-not $zlibLib) {
+        $zLibs = (Get-ChildItem -Path (Join-Path $qt 'lib') -Filter '*z*.lib' | Select-Object -ExpandProperty Name) -join ', '
+        throw "vcpkg zlib import lib is missing under $(Join-Path $qt 'lib') (found *z*.lib: $zLibs)"
     }
     $shim = Join-Path $output 'qtzlib-shim'
     New-Item -ItemType Directory -Force -Path (Join-Path $shim 'QtZlib') | Out-Null
     Set-Content -Path (Join-Path $shim 'QtZlib/zlib.h') -Value '#include <zlib.h>' -Encoding ascii
     # Environment flags are appended to CMake's defaults (/EHsc etc.), unlike -DCMAKE_CXX_FLAGS.
     $env:CXXFLAGS = "/I`"$shim`" /I`"$(Join-Path $qt 'include')`""
-    $env:LDFLAGS = "/LIBPATH:`"$(Join-Path $qt 'lib')`" /DEFAULTLIB:zlib.lib"
+    $env:LDFLAGS = "/LIBPATH:`"$(Join-Path $qt 'lib')`" /DEFAULTLIB:$($zlibLib.Name)"
 }
 & cmake @cmakeArgs
 if ($LASTEXITCODE -ne 0) { throw 'MapLibre Windows CMake configure failed; check Qt 5.15.18 private development headers' }
