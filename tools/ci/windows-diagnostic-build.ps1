@@ -30,7 +30,10 @@ if ($LASTEXITCODE -ne 0) { throw 'Windows QtMaps build failed' }
 
 $app = Join-Path $build 'qtmaps.exe'
 Copy-Item $app $stage
-& (Join-Path $qtBin 'windeployqt.exe') --release --qmldir (Join-Path $repo 'qml') --dir $stage (Join-Path $stage 'qtmaps.exe')
+$windeployArgs = @('--release', '--qmldir', (Join-Path $repo 'qml'), '--dir', $stage)
+if (-not (Test-Path (Join-Path $qt 'bin/libGLESv2.dll') -PathType Leaf)) { $windeployArgs += '--no-angle' }
+$windeployArgs += (Join-Path $stage 'qtmaps.exe')
+& (Join-Path $qtBin 'windeployqt.exe') @windeployArgs
 if ($LASTEXITCODE -ne 0) { throw 'windeployqt failed' }
 foreach ($category in @('platforms', 'scenegraph')) {
     $sourcePlugins = Join-Path $qt "plugins/$category"
