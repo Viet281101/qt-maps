@@ -9,9 +9,12 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLockFile>
 #include <QSaveFile>
 #include <QStorageInfo>
 #include <QUuid>
+
+#include <cstdio>
 
 namespace qtmaps {
 namespace core {
@@ -19,10 +22,73 @@ namespace {
 QString linkPath(const QString &root, const QString &name) { return QDir(root).filePath(name); }
 bool replaceLink(const QString &target, const QString &path, QString *error)
 {
-    QFile::remove(path);
     if (!QFile::link(target, path)) {
         if (error)
             *error = QStringLiteral("Cannot create local activation pointer: %1").arg(path);
+        return false;
+    }
+    return true;
+}
+
+bool movePointer(const QString &source, const QString &destination, QString *error)
+{
+    const QByteArray from = QFile::encodeName(source);
+    const QByteArray to = QFile::encodeName(destination);
+    if (std::rename(from.constData(), to.constData()) == 0)
+        return true;
+    if (error)
+        *error = QStringLiteral("Cannot replace local activation pointer: %1").arg(destination);
+    return false;
+}
+
+bool switchPointer(const QString &activationRoot, const QString &currentName,
+                   const QString &previousName, const QString &requestedTarget, bool rollback,
+                   QString *error)
+{
+    QLockFile lock(linkPath(activationRoot, QStringLiteral(".activation.lock")));
+    if (!lock.tryLock(5000)) {
+        if (error)
+            *error = QStringLiteral("Activation directory is busy: %1").arg(activationRoot);
+        return false;
+    }
+    const QString current = linkPath(activationRoot, currentName);
+    const QString previous = linkPath(activationRoot, previousName);
+    for (const QString &path : {current, previous}) {
+        const QFileInfo entry(path);
+        if (entry.exists() && !entry.isSymLink()) {
+            if (error)
+                *error = QStringLiteral("Activation pointer is not a symlink: %1").arg(path);
+            return false;
+        }
+    }
+    const QString target = rollback ? QFileInfo(previous).canonicalFilePath() : requestedTarget;
+    if (target.isEmpty()) {
+        if (error)
+            *error = QStringLiteral("No previous valid activation is available for rollback");
+        return false;
+    }
+    const QString oldTarget = QFileInfo(current).canonicalFilePath();
+    const QString staged =
+        linkPath(activationRoot,
+                 QStringLiteral(".staged-") + QUuid::createUuid().toString(QUuid::WithoutBraces));
+    if (!replaceLink(target, staged, error))
+        return false;
+    if (!oldTarget.isEmpty()) {
+        const QString stagedPrevious =
+            linkPath(activationRoot, QStringLiteral(".previous-") +
+                                         QUuid::createUuid().toString(QUuid::WithoutBraces));
+        if (!replaceLink(oldTarget, stagedPrevious, error)) {
+            QFile::remove(staged);
+            return false;
+        }
+        if (!movePointer(stagedPrevious, previous, error)) {
+            QFile::remove(stagedPrevious);
+            QFile::remove(staged);
+            return false;
+        }
+    }
+    if (!movePointer(staged, current, error)) {
+        QFile::remove(staged);
         return false;
     }
     return true;
@@ -112,58 +178,14 @@ bool OfflinePackageInstaller::activateValidatedBundle(const QString &bundlePath,
             *errorMessage = QStringLiteral("Insufficient storage for bundle activation");
         return false;
     }
-    const QString current = linkPath(activationRoot, QStringLiteral("current"));
-    const QString previous = linkPath(activationRoot, QStringLiteral("previous"));
-    const QString staged =
-        linkPath(activationRoot,
-                 QStringLiteral(".staged-") + QUuid::createUuid().toString(QUuid::WithoutBraces));
-    if (!replaceLink(target, staged, errorMessage))
-        return false;
-    QFile::remove(previous);
-    if (QFileInfo::exists(current) && !QFile::rename(current, previous)) {
-        QFile::remove(staged);
-        if (errorMessage)
-            *errorMessage = QStringLiteral("Cannot retain previous active bundle");
-        return false;
-    }
-    if (!QFile::rename(staged, current)) {
-        if (QFileInfo::exists(previous))
-            QFile::rename(previous, current);
-        QFile::remove(staged);
-        if (errorMessage)
-            *errorMessage = QStringLiteral("Cannot activate staged bundle");
-        return false;
-    }
-    return true;
+    return switchPointer(activationRoot, QStringLiteral("current"), QStringLiteral("previous"),
+                         target, false, errorMessage);
 }
 
 bool OfflinePackageInstaller::rollback(const QString &activationRoot, QString *errorMessage)
 {
-    const QString current = linkPath(activationRoot, QStringLiteral("current"));
-    const QString previous = linkPath(activationRoot, QStringLiteral("previous"));
-    if (!QFileInfo::exists(previous)) {
-        if (errorMessage)
-            *errorMessage = QStringLiteral("No previous bundle is available for rollback");
-        return false;
-    }
-    const QString staged = linkPath(activationRoot, QStringLiteral(".rollback-"));
-    QFile::remove(staged);
-    if (QFileInfo::exists(current) && !QFile::rename(current, staged)) {
-        if (errorMessage)
-            *errorMessage = QStringLiteral("Cannot stage active bundle for rollback");
-        return false;
-    }
-    if (!QFile::rename(previous, current)) {
-        if (QFileInfo::exists(staged))
-            QFile::rename(staged, current);
-        if (errorMessage)
-            *errorMessage = QStringLiteral("Cannot restore previous bundle");
-        return false;
-    }
-    QFile::remove(previous);
-    if (QFileInfo::exists(staged))
-        QFile::rename(staged, previous);
-    return true;
+    return switchPointer(activationRoot, QStringLiteral("current"), QStringLiteral("previous"),
+                         QString(), true, errorMessage);
 }
 
 bool OfflinePackageInstaller::validateRoutingGraph(const QString &contractPath,
@@ -206,58 +228,15 @@ bool OfflinePackageInstaller::activateValidatedRoutingGraph(
                                 .arg(activationRoot);
         return false;
     }
-    const QString current = linkPath(activationRoot, QStringLiteral("routing-current.json"));
-    const QString previous = linkPath(activationRoot, QStringLiteral("routing-previous.json"));
-    const QString staged = linkPath(activationRoot, QStringLiteral(".routing-staged-")) +
-                           QUuid::createUuid().toString(QUuid::WithoutBraces);
-    if (!replaceLink(target, staged, errorMessage))
-        return false;
-    QFile::remove(previous);
-    if (QFileInfo::exists(current) && !QFile::rename(current, previous)) {
-        QFile::remove(staged);
-        if (errorMessage)
-            *errorMessage = QStringLiteral("Cannot retain previous routing graph");
-        return false;
-    }
-    if (!QFile::rename(staged, current)) {
-        if (QFileInfo::exists(previous))
-            QFile::rename(previous, current);
-        QFile::remove(staged);
-        if (errorMessage)
-            *errorMessage = QStringLiteral("Cannot activate staged routing graph");
-        return false;
-    }
-    return true;
+    return switchPointer(activationRoot, QStringLiteral("routing-current.json"),
+                         QStringLiteral("routing-previous.json"), target, false, errorMessage);
 }
 
 bool OfflinePackageInstaller::rollbackRoutingGraph(const QString &activationRoot,
                                                    QString *errorMessage)
 {
-    const QString current = linkPath(activationRoot, QStringLiteral("routing-current.json"));
-    const QString previous = linkPath(activationRoot, QStringLiteral("routing-previous.json"));
-    if (!QFileInfo::exists(previous)) {
-        if (errorMessage)
-            *errorMessage = QStringLiteral("No previous routing graph is available for rollback");
-        return false;
-    }
-    const QString staged = linkPath(activationRoot, QStringLiteral(".routing-rollback"));
-    QFile::remove(staged);
-    if (QFileInfo::exists(current) && !QFile::rename(current, staged)) {
-        if (errorMessage)
-            *errorMessage = QStringLiteral("Cannot stage active routing graph for rollback");
-        return false;
-    }
-    if (!QFile::rename(previous, current)) {
-        if (QFileInfo::exists(staged))
-            QFile::rename(staged, current);
-        if (errorMessage)
-            *errorMessage = QStringLiteral("Cannot restore previous routing graph");
-        return false;
-    }
-    QFile::remove(previous);
-    if (QFileInfo::exists(staged))
-        QFile::rename(staged, previous);
-    return true;
+    return switchPointer(activationRoot, QStringLiteral("routing-current.json"),
+                         QStringLiteral("routing-previous.json"), QString(), true, errorMessage);
 }
 
 QString OfflinePackageInstaller::activeRoutingGraphPath(const QString &activationRoot,
