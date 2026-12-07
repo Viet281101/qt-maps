@@ -5,7 +5,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
-$qt = (Resolve-Path $QtRoot).Path
+. (Join-Path $PSScriptRoot 'windows-qt-helpers.ps1')
+$layout = Resolve-QtKitLayout -QtRoot $QtRoot
+$qt = $layout.QtRoot
 & (Join-Path $PSScriptRoot 'windows-qt-preflight.ps1') -QtRoot $qt
 
 $output = if ([IO.Path]::IsPathRooted($OutputRoot)) { $OutputRoot } else { Join-Path $repo $OutputRoot }
@@ -31,15 +33,10 @@ $coreActual = (& git -C (Join-Path $source 'vendor/maplibre-native') rev-parse H
 if ($LASTEXITCODE -ne 0 -or $coreActual -ne $coreExpected) {
     throw "MapLibre core submodule mismatch: $coreActual"
 }
-$qtBin = if ($env:QTMAPS_VCPKG_ROOT) { Join-Path $qt 'tools/qt5/bin' } else { Join-Path $qt 'bin' }
+$qtBin = $layout.BinDir
 $env:Path = "$qtBin;$(Join-Path $qt 'bin');$env:Path"
-$cmakeArgs = @('-S', $source, '-B', $build, '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release', "-DCMAKE_PREFIX_PATH=$qt", '-DQT_VERSION_MAJOR=5', '-DMLN_QT_WITH_WIDGETS=OFF', "-DCMAKE_INSTALL_PREFIX=$install")
-if ($env:QTMAPS_VCPKG_ROOT) {
-    $cmakeArgs += "-DCMAKE_TOOLCHAIN_FILE=$(Join-Path $env:QTMAPS_VCPKG_ROOT 'scripts/buildsystems/vcpkg.cmake')"
-    $cmakeArgs += '-DVCPKG_TARGET_TRIPLET=x64-windows'
-    $cmakeArgs += "-DVCPKG_INSTALLED_DIR=$(Split-Path $qt -Parent)"
-}
-if ($env:QTMAPS_VCPKG_ROOT) {
+$cmakeArgs = @('-S', $source, '-B', $build, '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release', "-DCMAKE_PREFIX_PATH=$qt", '-DQT_VERSION_MAJOR=5', '-DMLN_QT_WITH_WIDGETS=OFF', "-DCMAKE_INSTALL_PREFIX=$install") + $layout.CMakeToolchainArgs
+if ($layout.IsVcpkg) {
     # vcpkg Qt links the system zlib and ships no QtZlib/zlib.h, but MapLibre's
     # Windows+Qt sources include <QtZlib/zlib.h>. Forward that name to vcpkg's
     # zlib header and link its import library explicitly.

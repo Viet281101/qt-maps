@@ -122,25 +122,19 @@ simulated presentation.
   evidence is in `docs/rehearsal/unit-14a-7480-vm-results.md`; Unit 14C Linux
   CI passed 24/24 non-benchmark tests and networkless synthetic fixture smoke
   in [run #45760887328](https://github.com/Viet281101/qt-maps/actions/runs/45760887328).
-  [#86](https://github.com/Viet281101/qt-maps/issues/86) and draft
+  [#86](https://github.com/Viet281101/qt-maps/issues/86) and
   [PR #87](https://github.com/Viet281101/qt-maps/pull/87) track Unit 14B Windows
-  CI in the Post-demo milestone and Project #6 (P2, After Demo, In Progress); native
-  build, deployment, and target behavior are not yet verified.
-  The Linux process sampler was isolated with an explicit Windows-unavailable
-  boundary; Linux Release passed 25/25 and Linux CI passed. Windows run
-  #47337380205 built pinned vcpkg Qt 5.15.18 and passed MSVC/module preflight,
-  then failed cloning MapLibre's Wagyu fixtures at the Windows path limit.
-  CI now uses Git long paths and a shorter MapLibre root; the ZIP will also be
-  extracted, hash-checked and smoked on a separate clean Windows runner.
-  Rerun #47354510151 (2026-12-04) cleared the clone and cached the Qt kit, then
-  failed at MapLibre core compile step 344/413: `mbtiles_file_source.cpp` cannot
-  open `QtZlib/zlib.h` (MSVC C1083; the source-built Qt kit lacks the bundled
-  zlib headers). Uncommitted fix in `tools/ci/windows-maplibre-build.ps1`: a
-  `QtZlib/zlib.h` shim forwarding to vcpkg's `zlib.h`, plus `/DEFAULTLIB:zlib.lib`.
-  The fix and clean-runner extraction smoke job are queued for rerun on
-  GitHub Actions and remain **unverified** until CI passes. No Windows EXE/ZIP exists yet.
-  Activation also needs a Windows pointer format (`QFile::link` needs `.lnk`);
-  native performance still requires platform metrics and thresholds.
+  CI in `Post-demo stabilization` and Project #6 (`P2`, `After Demo`, `In Progress`).
+  The Linux process sampler is isolated behind a Windows-unavailable boundary.
+  After syncing `main` (`5a5bc65`), [run #47512977940](https://github.com/Viet281101/qt-maps/actions/runs/47512977940)
+  passed `windows-script-syntax`, `windows-diagnostic` (pinned vcpkg Qt 5.15.18,
+  MapLibre v3.0.0 with `QtZlib/zlib.h` shim, `windeployqt` diagnostic ZIP), and
+  `windows-extracted-smoke` (SHA-256 + `--version`, `--blank-probe`, `--maplibre-probe`
+  on a clean Windows runner); [run #47512977925](https://github.com/Viet281101/qt-maps/actions/runs/47512977925)
+  passed Linux CI (`Unit 14C Linux offline`). Shared PowerShell kit/probe helpers now
+  live in `tools/ci/windows-qt-helpers.ps1`. Remaining #86 gates: NTFS activation
+  (`QFile::link` needs `.lnk`), Valhalla service/graph, Windows metrics/thresholds,
+  and target-laptop acceptance.
   Unit 12/13 activation evidence: [PR #67](https://github.com/Viet281101/qt-maps/pull/67)
   and [PR #70](https://github.com/Viet281101/qt-maps/pull/70).
   #15 and Unit 14 issues #71/#74/#75/#77/#79 are closed and `Done`.
@@ -216,43 +210,21 @@ simulated presentation.
 
 ## Post-v1.0 startup refactor
 
-- On `codex/refactor-startup-cli` from `bafea54`, moved CLI registration and
-  startup package path precedence into `app/StartupOptions`. Startup services,
-  preflight, package validation, and QML wiring retain their existing entry points.
-- Short-lived package activation, rollback, and internal startup helper commands
-  now live in `app/StartupCommands`; the existing command tests cover them.
-- The executable smoke test covers explicit override, absent orthography,
-  invalid bundle handling, and cancellation of a stalled metadata read.
-- Both Qt 5.15.18 Release builds passed 25/25 tests. Help, version, and CLI
-  errors matched, and the expanded smoke passed against both binaries.
-- The maneuver list and its scroll indicator now live in `ManeuverList.qml`.
-  The route panel retains endpoint entry and navigation controls; the QML
-  review exercises the same object names and compact viewport behavior.
-- The final `4173912` Release executable passed the Latitude 5480 matrix:
-  30/30 runs and 82/82 locked checks; summary SHA-256
-  `035dfd8c9729206cfbe58e5c645f9f0ce919184cf904fd8ba74fe70c9b8a87c8`.
-  Its 1,800-second offline replay passed 12/12 checks: 1% low 21.128 FPS,
-  average 40.485 FPS and tree PSS average 327.245 MiB; summary SHA-256
-  `3de93f7b56b22426302abbabbba8e1398f7b46f66eba963823464ed6f7b2f7e5`.
-- The remaining render and Valhalla process code was audited. The render change
-  is confined to the maneuver list; `MapCanvas` provider lifecycle and the
-  tested `ValhallaServiceManager` state machine require no further changes
-  for this maintenance pass. New behavior changes need separately scoped work.
-- Offline bundle/routing activation and rollback replace symlink pointers
-  atomically under a directory lock; dangling links cannot redirect writes,
-  and regular-file pointer entries are rejected before mutation.
-- Both loopback tile servers reject completed HTTP requests above 8192 bytes.
-  Tests cover dangling/non-pointer entries and oversized requests: 25/25 pass.
-- Commit `d5bc5f1` passed the Latitude 5480 real-data matrix: 30/30 runs,
-  82/82 locked checks, 2/2 sampler checks; summary SHA-256
-  `f911f12bd84bd7df418ac324b23b3d604be17e64e21c91ad4555cb07e7900d0a`.
-  The 1,800-second offline soak passed 12/12 plus 2/2 sampler checks: average
-  41.174 FPS, 1% low 21.009 FPS, frame p95 34.532 ms, PSS 330.781 MiB;
-  summary SHA-256 `2604ee305252ccdd33f98dfe619472d36f7439008947367a15c6b19d1c5bac59`.
-  Both used the approved Valhalla shared-cache 128 MiB config and port 18012.
-- [PR #85](https://github.com/Viet281101/qt-maps/pull/85) tracks
-  [#84](https://github.com/Viet281101/qt-maps/issues/84) in milestone
-  `Post-demo stabilization`; both are `In Progress / P1 / After Demo` in Project #6.
+- [PR #85](https://github.com/Viet281101/qt-maps/pull/85) merged as `5a5bc65`
+  and closed [#84](https://github.com/Viet281101/qt-maps/issues/84) (`Post-demo stabilization`).
+- Extracted `app/StartupOptions`, `app/StartupCommands`, and `ManeuverList.qml`;
+  hardened bundle/routing activation pointers (`QLockFile` + atomic `std::rename`,
+  rejecting non-symlinks before mutation); and bounded completed HTTP requests at
+  8192 bytes on both loopback tile servers.
+- Qt 5.15.18 Release suite passed 25/25 (including expanded CLI smoke, dangling/regular-file
+  pointer, and oversized tile-request regressions) and `Unit 14C Linux offline` passed.
+- Commit `d5bc5f1` passed the Latitude 5480 real-data matrix (30/30 runs, 82/82
+  locked checks, 2/2 sampler checks; summary SHA-256
+  `f911f12bd84bd7df418ac324b23b3d604be17e64e21c91ad4555cb07e7900d0a`) and
+  1,800-second offline soak (12/12 + 2/2 sampler checks: average 41.174 FPS,
+  1% low 21.009 FPS, frame p95 34.532 ms, PSS 330.781 MiB; summary SHA-256
+  `2604ee305252ccdd33f98dfe619472d36f7439008947367a15c6b19d1c5bac59`) using the
+  approved Valhalla shared-cache 128 MiB config on port 18012.
 
 ## Working rules
 
