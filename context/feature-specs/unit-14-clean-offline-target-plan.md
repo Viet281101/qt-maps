@@ -1,6 +1,6 @@
 # Unit 14 — Linux offline delivery, CI, Windows readiness (completed)
 
-Tracked by [#71](https://github.com/Viet281101/qt-maps/issues/71) and planning [PR #72](https://github.com/Viet281101/qt-maps/pull/72). Linux is the v1.0 acceptance platform. Native Windows 11 is desirable, **not a v1.0 gate**. The owner will try the company Windows 11 laptop only after project completion and CI release v1.0 or later, using a CI-produced Windows artifact if one exists. Company policy may prevent that trial. No Windows target or date is committed. The i915 freeze remains: no GPU/OpenGL/MapLibre benchmark or soak now. Estimates below are engineering days, excluding external access and review delays.
+Tracked by [#71](https://github.com/Viet281101/qt-maps/issues/71) and planning [PR #72](https://github.com/Viet281101/qt-maps/pull/72). Linux is the v1.0 acceptance platform. Native Windows 11 is **not a v1.0 gate**. A post-v1.0 Windows CI artifact is now scoped in [#86](https://github.com/Viet281101/qt-maps/issues/86), without a release date. The owner will try the company Windows 11 laptop after a CI artifact exists; company policy may prevent that trial. The i915 freeze remains: no GPU/OpenGL/MapLibre benchmark or soak now. Estimates below are engineering days, excluding external access and review delays.
 
 Unit 14A/14C/14B merged in PRs #73/#78/#80. The remaining v1.0 gates and next execution order are in the [Linux v1.0 completion plan](v1-linux-release-completion-plan.md).
 
@@ -16,15 +16,23 @@ Unit 14A/14C/14B merged in PRs #73/#78/#80. The remaining v1.0 gates and next ex
 
 ### 14C — CI and release provenance (Linux required, 2–4 days after 14A)
 
-- **Goal:** A pinned Linux GitHub Actions job builds Release, tests, assembles the 14A bundle and reuses the same installer/smoke assertions in a fresh filesystem, offline during smoke. Provision dependencies before network isolation. Public CI uses redistributable small fixtures; protected real datasets need a private/local proof linked in the release evidence. An optional Windows build/non-render/bundle job can be a later Unit after v1.0 and is **not a merge gate by default**.
+- **Goal:** A pinned Linux GitHub Actions job builds Release, tests, assembles the 14A bundle and reuses the same installer/smoke assertions in a fresh filesystem, offline during smoke. Provision dependencies before network isolation. Public CI uses redistributable small fixtures; protected real datasets need a private/local proof linked in the release evidence. Post-v1.0 Windows CI is tracked separately in #86 and is **not a merge gate by default**.
 - **Completion:** PR job reports build/test, checksummed manifest, dependency closure, offline service/data smoke and explicit graphics omissions. Release workflow publishes only after the v1.0 gate below and identifies source commit/toolchain. No CI runner provides official FPS/RAM/CPU evidence; those measurements remain on the reference laptop after the i915 freeze lifts.
 - **Dependencies/risks:** 14A script and inventory; CI image drift, storage, artifact licensing and private-data access. The CI Linux bundle cannot silently replace the full real-data offline proof with fixtures.
 - **Owner decisions:** Public/private artifact policy, retention/storage cost and whether a post-v1.0 Windows CI job should ever become a merge gate.
 
 ### 14B — Windows readiness (lightweight, no date or v1.0 dependency)
 
+Post-v1.0 amendment (2026-12-04): the owner authorized a separate Windows 11
+CI artifact. Qt 5.15.18 Windows MSVC kit availability and CI access are
+unverified; the local Qt 5.15.18 installation is Linux (`linux-g++`). Acceptance requires a
+native Release build against that exact kit, MapLibre v3.0.0 built against the
+same kit, a downloadable portable ZIP, and a clean Windows runner smoke of the
+deployed executable. A CI artifact does not establish real-data routing,
+graphics, or company-laptop acceptance.
+
 - **Goal:** Record porting differences and avoid new Linux-only assumptions. When adjacent Linux work touches portable boundaries, isolate easy `prctl`/signal, `/proc`, shell-path and filesystem assumptions if software-only tests can verify the change. No Windows executable or Windows hardware proof is promised in Unit 14.
-- **Completion:** The [14B source inventory and company-laptop checklist](../../docs/rehearsal/unit-14b-windows-readiness-20261124.md) identify platform-specific code and unresolved Qt/MapLibre/Valhalla, FTS5, activation-path, localhost and firewall checks. Any actual code change belongs to a separately scoped implementation PR with tests. Defer Windows CI bundle creation and native graphics validation until after v1.0, using CI output only for the company-laptop trial.
+- **Completion:** The [14B source inventory and company-laptop checklist](../../docs/rehearsal/unit-14b-windows-readiness-20261124.md) identify platform-specific code and unresolved Qt/MapLibre/Valhalla, FTS5, activation-path, localhost and firewall checks. Separate implementation is tracked in #86 and draft PR #87; its native build and graphics proof remain open. Use CI output only for the company-laptop trial.
 - **Dependencies/risks:** No Windows machine needed for inventory; Linux cannot prove Windows ABI, plugin/DLL closure, OpenGL, policy or installer behavior. Timebox to 0.5–1.5 days of documentation/inspection, with no v1.0 gate.
 - **Owner decisions:** Later ZIP versus installer, permissible runtime/data distribution and whether to commission Windows CI after v1.0.
 
@@ -33,6 +41,7 @@ Unit 14A/14C/14B merged in PRs #73/#78/#80. The remaining v1.0 gates and next ex
 - The [Qt 5.15.2 release](https://www.qt.io/blog/qt-5.15.2-released) describes installer availability. The [Qt 5.15.18 LTS announcement](https://www.qt.io/blog/commercial-lts-qt-5.15.18-released) says online/offline installers and LTS source access are for valid subscription holders. Thus 5.15.18 is a prebuilt option **if licensing/access is confirmed**; do not assume the public Windows installer supplies it. The [Qt open-source download page](https://www.qt.io/development/download-open-source) does not specify which 5.15 patch binaries this account can install.
 - [MapLibre Native Qt v3.0.0 release](https://github.com/maplibre/maplibre-native-qt/releases/tag/v3.0.0) explicitly offers a Windows binary built against **Qt 5.15.2**. Its [usage guide](https://github.com/maplibre/maplibre-native-qt/blob/main/docs/Usage.md) says the Qt integration uses OpenGL. Neither source proves that binary works with 5.15.18.
 - For a future CI Windows artifact, preferred first check is an authorized Windows Qt 5.15.18 kit plus a matching MapLibre v3.0.0 build. Building Qt 5.15.18 from source requires access to its licensed LTS source and a Windows toolchain; Qt publishes no dependable elapsed-time estimate, so **effort remains unestimated until toolchain/license access and a CI spike**. Using 5.15.2 would diverge from the committed baseline and needs an explicit owner-approved comparison/deviation, security/license review and full CI/target proof; it is not an automatic shortcut. Qt [deployment guidance](https://doc.qt.io/archives/qt-5.15/windows-deployment.html) says `windeployqt` collects Qt dependencies, not all third-party DLLs. [pyvalhalla 3.9.1](https://pypi.org/project/pyvalhalla/3.9.1/) has win_amd64 wheels; service/process behavior still needs Windows proof.
+- The [public Qt 5.15.18 source archive](https://download.qt.io/archive/qt/5.15/5.15.18/single/) and pinned [vcpkg Qt 5.15.18 ports](https://github.com/microsoft/vcpkg/tree/fd4e7beeab52c34a9ab70445809f1fae071cb371/ports) provide a source-build spike on a GitHub Windows runner without a prebuilt kit. This is a CI diagnostic path; runtime, package closure and elapsed time need Windows job evidence.
 
 ## Proposed CI release v1.0 gate
 
@@ -67,4 +76,4 @@ Nationwide routing work is Linux-first; a later Windows bundle must separately c
 3. Which datasets and Qt/MapLibre/Valhalla runtimes may be distributed, and by which channel?
 4. What are acceptable CI artifact size, storage cost and retention period?
 5. Should a future Windows CI job ever be a merge gate, or only an optional release check?
-6. Is a licensed Qt 5.15.18 Windows kit available for CI, and who can authorize its use? If not, should a 5.15.2 deviation be evaluated after v1.0?
+6. Open 2026-12-04: find or provision an authorized Qt 5.15.18 Windows MSVC kit and confirm its CI access, exact toolset, archive layout and redistribution terms. The local Qt 5.15.18 installation is Linux-only.

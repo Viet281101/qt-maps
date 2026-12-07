@@ -37,6 +37,8 @@
 - Keep the common developer interface short and intention-revealing: `make run` builds and starts the full local Release demo, `make debug-run` uses an isolated Debug build, `make debug-gdb` launches that Debug demo under GDB, `make check` runs the ordinary pre-commit checks, and `make review` runs the isolated Release merge gate. Debug output must never be reported as benchmark evidence.
 - Target Qt 5 explicitly with `find_package(Qt5 REQUIRED COMPONENTS ...)` and `Qt5::` imported targets.
 - Use the Qt 5-compatible building blocks `CMAKE_AUTOMOC`, `CMAKE_AUTORCC`, `qt5_add_resources`, and `add_executable` as required by the project layout.
+- The post-v1.0 Windows trial uses the same Qt 5.15.18 baseline and CMake/Ninja. Run `tools/ci/windows-qt-preflight.ps1` before `tools/ci/windows-maplibre-build.ps1` and `tools/ci/windows-diagnostic-build.ps1`; the latter remains a diagnostic ZIP until native fixture, activation and performance gates pass. Never substitute a Qt 5.15.2 MapLibre binary for the same-kit build.
+- Windows CI may build Qt 5.15.18 from public source through the pinned vcpkg baseline in `tools/ci/windows-vcpkg/vcpkg.json` when no authorized prebuilt kit is configured. The runner must pass the same version, MSVC, module and tool preflight before building MapLibre or QtMaps. Keep this CI dependency out of the Linux product graph.
 - Do not use Qt 6-only CMake APIs, including `qt_add_executable`, `qt_add_qml_module`, `qt_standard_project_setup`, or other unverified `qt_*` convenience APIs introduced after Qt 5.15.18.
 - Keep generator-specific assumptions out of `CMakeLists.txt`; select Ninja with the configure command rather than embedding a machine-specific generator path.
 
