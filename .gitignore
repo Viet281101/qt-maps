@@ -81,3 +81,6 @@ __pycache__/
 /**/cache/
 /screenshots/
 /**/screenshots/
+
+# graphify output
+/graphify-out/

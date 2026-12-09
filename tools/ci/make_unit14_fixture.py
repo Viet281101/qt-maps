@@ -10,6 +10,7 @@ import base64
 import hashlib
 import json
 from pathlib import Path
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -165,12 +166,38 @@ def search_package(root, pbf_sha):
     })
 
 
+def _write_osm_pbf(osm: Path, pbf: Path):
+    if shutil.which("osmium"):
+        subprocess.run(["osmium", "cat", str(osm), "-o", str(pbf), "-O"], check=True)
+        return
+    import osmium
+
+    class _CopyHandler(osmium.SimpleHandler):
+        def __init__(self, writer):
+            super().__init__()
+            self.writer = writer
+
+        def node(self, n):
+            self.writer.add_node(n)
+
+        def way(self, w):
+            self.writer.add_way(w)
+
+    if pbf.exists():
+        pbf.unlink()
+    writer = osmium.SimpleWriter(str(pbf))
+    try:
+        _CopyHandler(writer).apply_file(str(osm))
+    finally:
+        writer.close()
+
+
 def graph_package(root, valhalla_site):
     root.mkdir(parents=True)
     osm = root / "synthetic-ci.osm"
     pbf = root / "synthetic-ci.osm.pbf"
     osm.write_text(OSM)
-    subprocess.run(["osmium", "cat", str(osm), "-o", str(pbf), "-O"], check=True)
+    _write_osm_pbf(osm, pbf)
     tiles = root / "tiles"
     tiles.mkdir()
     config = root / "valhalla.json"
@@ -179,9 +206,10 @@ def graph_package(root, valhalla_site):
          "--mjolnir-tile-dir", str(tiles.resolve()), "--mjolnir-concurrency", "1",
          "-o", str(config)], check=True,
     )
+    exe_suffix = ".exe" if sys.platform == "win32" else ""
     service_bin = valhalla_site / "valhalla/bin"
     subprocess.run(
-        [str(service_bin / "valhalla_build_tiles"), "-c", str(config), str(pbf)],
+        [str(service_bin / f"valhalla_build_tiles{exe_suffix}"), "-c", str(config), str(pbf)],
         check=True, stdout=subprocess.DEVNULL,
     )
     if not list(tiles.rglob("*.gph")):
@@ -189,7 +217,7 @@ def graph_package(root, valhalla_site):
     request = {"locations": [{"lat": 21.025, "lon": 105.845},
                              {"lat": 21.025, "lon": 105.855}], "costing": "auto"}
     response = subprocess.run(
-        [str(service_bin / "valhalla_service"), str(config), "route",
+        [str(service_bin / f"valhalla_service{exe_suffix}"), str(config), "route",
          json.dumps(request)], check=True, capture_output=True, text=True,
     )
     route = json.loads(response.stdout)["trip"]

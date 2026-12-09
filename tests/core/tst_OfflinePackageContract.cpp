@@ -108,10 +108,12 @@ private slots:
             root.path() + QStringLiteral("/first"), contract, activation, &error));
         QVERIFY(qtmaps::core::OfflinePackageInstaller::activateValidatedBundle(
             root.path() + QStringLiteral("/second"), contract, activation, &error));
-        QCOMPARE(QFileInfo(activation + QStringLiteral("/current")).canonicalFilePath(),
+        QCOMPARE(qtmaps::core::OfflinePackageInstaller::resolvePointerTarget(
+                     activation + QStringLiteral("/current")),
                  root.path() + QStringLiteral("/second"));
         QVERIFY(qtmaps::core::OfflinePackageInstaller::rollback(activation, &error));
-        QCOMPARE(QFileInfo(activation + QStringLiteral("/current")).canonicalFilePath(),
+        QCOMPARE(qtmaps::core::OfflinePackageInstaller::resolvePointerTarget(
+                     activation + QStringLiteral("/current")),
                  root.path() + QStringLiteral("/first"));
     }
 
@@ -560,7 +562,14 @@ private slots:
                                          {"attribution", "OpenStreetMap"},
                                          {"installed_size_bytes", 5}}));
         const QString unrelatedTarget = unrelated + QStringLiteral("/missing.json");
+#ifdef Q_OS_WIN
+        QVERIFY(writeJson(activation + QStringLiteral("/routing-current.json"),
+                          {{"schema_version", "qtmaps-activation-pointer-v1"},
+                           { "target",
+                             unrelatedTarget }}));
+#else
         QVERIFY(QFile::link(unrelatedTarget, activation + QStringLiteral("/routing-current.json")));
+#endif
         qtmaps::core::RoutingGraphActivationContract contract;
         QString error;
         QVERIFY(qtmaps::core::OfflinePackageInstaller::validateRoutingGraph(contractPath, &contract,
@@ -569,9 +578,9 @@ private slots:
                      contractPath, contract, activation, &error),
                  qPrintable(error));
         QVERIFY(!QFileInfo::exists(unrelatedTarget));
-        QCOMPARE(
-            QFileInfo(activation + QStringLiteral("/routing-current.json")).canonicalFilePath(),
-            contractPath);
+        QCOMPARE(qtmaps::core::OfflinePackageInstaller::resolvePointerTarget(
+                     activation + QStringLiteral("/routing-current.json")),
+                 contractPath);
         QCOMPARE(qtmaps::core::OfflinePackageInstaller::activeRoutingGraphPath(activation, &error),
                  tiles);
     }
@@ -608,7 +617,11 @@ private slots:
             original.close();
             QVERIFY(!qtmaps::core::OfflinePackageInstaller::activateValidatedRoutingGraph(
                 contractPath, contract, activation, &error));
+#ifdef Q_OS_WIN
+            QVERIFY(error.contains(QStringLiteral("not a valid pointer file")));
+#else
             QVERIFY(error.contains(QStringLiteral("not a symlink")));
+#endif
             QVERIFY(original.open(QIODevice::ReadOnly));
             QCOMPARE(original.readAll(), QByteArrayLiteral("sentinel-original-file"));
             original.close();

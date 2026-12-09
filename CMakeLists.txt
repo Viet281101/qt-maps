@@ -104,6 +104,9 @@ add_library(qtmaps_perf STATIC
 )
 target_include_directories(qtmaps_perf PUBLIC "${CMAKE_SOURCE_DIR}/src")
 target_link_libraries(qtmaps_perf PUBLIC Qt5::Core Qt5::Quick)
+if(WIN32)
+    target_link_libraries(qtmaps_perf PRIVATE psapi)
+endif()
 
 add_library(qtmaps_map STATIC
     src/map/BoundedCameraController.cpp
