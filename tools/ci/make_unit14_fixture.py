@@ -212,7 +212,7 @@ def graph_package(root, valhalla_site):
     env = os.environ.copy()
     if sys.platform == "win32":
         extra_paths = [str(service_bin)]
-        valhalla_libs = valhalla_site / "valhalla.libs"
+        valhalla_libs = valhalla_site / "pyvalhalla.libs"
         if valhalla_libs.is_dir():
             extra_paths.append(str(valhalla_libs))
         env["PATH"] = os.pathsep.join(extra_paths) + os.pathsep + env.get("PATH", "")

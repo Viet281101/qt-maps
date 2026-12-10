@@ -92,7 +92,7 @@ if ($ValhallaSite) {
     New-Item -ItemType Directory -Force -Path $valhallaDest | Out-Null
     Copy-Item $valhallaExe $valhallaDest
     Get-ChildItem -Path $valhallaBin -Filter '*.dll' -File | Copy-Item -Destination $valhallaDest
-    $valhallaLibs = Join-Path $valhallaSiteRoot 'valhalla.libs'
+    $valhallaLibs = Join-Path $valhallaSiteRoot 'pyvalhalla.libs'
     if (Test-Path $valhallaLibs) {
         Get-ChildItem -Path $valhallaLibs -Filter '*.dll' -File | Copy-Item -Destination $valhallaDest
     }
