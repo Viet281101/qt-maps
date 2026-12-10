@@ -107,7 +107,7 @@ $env:QML2_IMPORT_PATH = Join-Path $stage 'qml'
 
 if ($RunTests) {
     Write-Host 'Running Windows CTest unit suites...'
-    & $ctestExe --test-dir $build --output-on-failure -R '^(qtmaps_offline_package_contract_tests|qtmaps_search_fts5_spike_tests|qtmaps_search_tests|qtmaps_perf_tests|qtmaps_routing_tests|qtmaps_package_readiness_tests)$'
+    & $ctestExe --test-dir $build --output-on-failure -V -R '^(qtmaps_offline_package_contract_tests|qtmaps_search_fts5_spike_tests|qtmaps_search_tests|qtmaps_perf_tests|qtmaps_routing_tests|qtmaps_package_readiness_tests)$'
     if ($LASTEXITCODE -ne 0) { throw 'Windows CTest unit suites failed' }
 }
 $env:Path = "$stage;$env:SystemRoot\System32;$env:SystemRoot"
