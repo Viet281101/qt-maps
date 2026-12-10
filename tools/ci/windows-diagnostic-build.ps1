@@ -82,7 +82,8 @@ if ($layout.IsVcpkg) {
     }
 }
 if ($ValhallaSite) {
-    $valhallaBin = Join-Path (Resolve-Path $ValhallaSite).Path 'valhalla/bin'
+    $valhallaSiteRoot = (Resolve-Path $ValhallaSite).Path
+    $valhallaBin = Join-Path $valhallaSiteRoot 'valhalla/bin'
     $valhallaExe = Join-Path $valhallaBin 'valhalla_service.exe'
     if (-not (Test-Path -Path $valhallaExe -PathType Leaf)) {
         throw "valhalla_service.exe missing under $valhallaBin"
@@ -91,6 +92,10 @@ if ($ValhallaSite) {
     New-Item -ItemType Directory -Force -Path $valhallaDest | Out-Null
     Copy-Item $valhallaExe $valhallaDest
     Get-ChildItem -Path $valhallaBin -Filter '*.dll' -File | Copy-Item -Destination $valhallaDest
+    $valhallaLibs = Join-Path $valhallaSiteRoot 'valhalla.libs'
+    if (Test-Path $valhallaLibs) {
+        Get-ChildItem -Path $valhallaLibs -Filter '*.dll' -File | Copy-Item -Destination $valhallaDest
+    }
 }
 
 $env:Path = "$stage;$qtBin;$(Join-Path $qt 'bin');$env:SystemRoot\System32;$env:SystemRoot"

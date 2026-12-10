@@ -9,6 +9,7 @@ import argparse
 import base64
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import sqlite3
@@ -208,9 +209,16 @@ def graph_package(root, valhalla_site):
     )
     exe_suffix = ".exe" if sys.platform == "win32" else ""
     service_bin = valhalla_site / "valhalla/bin"
+    env = os.environ.copy()
+    if sys.platform == "win32":
+        extra_paths = [str(service_bin)]
+        valhalla_libs = valhalla_site / "valhalla.libs"
+        if valhalla_libs.is_dir():
+            extra_paths.append(str(valhalla_libs))
+        env["PATH"] = os.pathsep.join(extra_paths) + os.pathsep + env.get("PATH", "")
     subprocess.run(
         [str(service_bin / f"valhalla_build_tiles{exe_suffix}"), "-c", str(config), str(pbf)],
-        check=True, stdout=subprocess.DEVNULL,
+        check=True, env=env, stdout=subprocess.DEVNULL,
     )
     if not list(tiles.rglob("*.gph")):
         raise SystemExit("synthetic Valhalla graph has no tiles")
@@ -218,7 +226,7 @@ def graph_package(root, valhalla_site):
                              {"lat": 21.025, "lon": 105.855}], "costing": "auto"}
     response = subprocess.run(
         [str(service_bin / f"valhalla_service{exe_suffix}"), str(config), "route",
-         json.dumps(request)], check=True, capture_output=True, text=True,
+         json.dumps(request)], check=True, env=env, capture_output=True, text=True,
     )
     route = json.loads(response.stdout)["trip"]
     if route["summary"]["length"] <= 0 or not route["legs"][0]["maneuvers"]:
