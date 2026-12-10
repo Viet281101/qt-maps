@@ -118,10 +118,14 @@ if ($RunTests) {
     $failedTests = @()
     foreach ($t in $testTargets) {
         $testExe = Join-Path $build "$t.exe"
+        $testLog = Join-Path $output "$t.log"
+        if (Test-Path $testLog) { Remove-Item $testLog }
         Write-Host "=== Running $t ==="
-        & $testExe -o -,txt
-        if ($LASTEXITCODE -ne 0) {
-            Write-Host ("FAILED: {0} (exit 0x{1:X8})" -f $t, $LASTEXITCODE)
+        & $testExe -o "$testLog,txt"
+        $code = $LASTEXITCODE
+        if (Test-Path $testLog) { Get-Content $testLog }
+        if ($code -ne 0) {
+            Write-Host ("FAILED: {0} (exit 0x{1:X8})" -f $t, $code)
             $failedTests += $t
         }
     }
