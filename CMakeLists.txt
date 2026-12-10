@@ -8,6 +8,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
+if(MSVC)
+    add_compile_options(/utf-8)
+endif()
 
 set(QTMAPS_MIN_QT_VERSION "5.15.18" CACHE STRING
     "Minimum Qt 5 version; set to 5.15.13 only for the documented comparison build")
