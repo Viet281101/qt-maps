@@ -156,12 +156,18 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           python -m venv generated/ci/valhalla-venv
+          if ($LASTEXITCODE -ne 0) { throw 'python -m venv failed' }
           $py = 'generated/ci/valhalla-venv/Scripts/python.exe'
           & $py -m pip install --upgrade pip
+          if ($LASTEXITCODE -ne 0) { throw 'pip upgrade failed' }
           & $py -m pip install pyvalhalla==3.9.1 osmium
-          $site = (& $py -c "import site; print(site.getsitepackages()[0])").Trim()
+          if ($LASTEXITCODE -ne 0) { throw 'pip install pyvalhalla/osmium failed' }
+          $site = (& $py -c "import pathlib, valhalla; print(pathlib.Path(valhalla.__file__).resolve().parent.parent)").Trim()
+          if ($LASTEXITCODE -ne 0 -or -not $site) { throw 'Failed to locate pyvalhalla site-packages' }
           & $py tools/ci/make_unit14_fixture.py --output generated/ci/fixture --valhalla-site $site
+          if ($LASTEXITCODE -ne 0) { throw 'make_unit14_fixture.py failed' }
           & $py tools/routing/prepare_reference_runtime_config.py --base-config generated/ci/fixture/graph-build/valhalla.json --output generated/ci/fixture/graph-build/runtime-18002.json --port 18002
+          if ($LASTEXITCODE -ne 0) { throw 'prepare_reference_runtime_config.py failed' }
           Add-Content -Path $env:GITHUB_ENV -Value "QTMAPS_VALHALLA_SITE=$site"
 
       - name: Build, test, and smoke the deployed diagnostic ZIP
