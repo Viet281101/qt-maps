@@ -45,7 +45,8 @@ def sha(path):
 
 def write_json(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
+    path.write_text(json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+                    encoding="utf-8")
 
 
 def make_mbtiles(path, count, tile):
@@ -197,7 +198,7 @@ def graph_package(root, valhalla_site):
     root.mkdir(parents=True)
     osm = root / "synthetic-ci.osm"
     pbf = root / "synthetic-ci.osm.pbf"
-    osm.write_text(OSM)
+    osm.write_text(OSM, encoding="utf-8")
     _write_osm_pbf(osm, pbf)
     tiles = root / "tiles"
     tiles.mkdir()
