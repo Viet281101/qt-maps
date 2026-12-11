@@ -12,6 +12,7 @@
 #include <QLockFile>
 #include <QSaveFile>
 #include <QStorageInfo>
+#include <QThread>
 #include <QUuid>
 
 #include <cstdio>
@@ -53,17 +54,21 @@ bool parsePointerFile(const QString &path, QString *rawTarget, bool *existsOrLin
 
 bool writePointerFile(const QString &path, const QString &target, QString *error)
 {
-    QSaveFile file(path);
     const QJsonObject obj{
         {QStringLiteral("schema_version"), QStringLiteral("qtmaps-activation-pointer-v1")},
         {QStringLiteral("target"), target}};
     const QByteArray bytes = QJsonDocument(obj).toJson(QJsonDocument::Compact);
-    if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit()) {
-        if (error)
-            *error = QStringLiteral("Cannot replace local activation pointer: %1").arg(path);
-        return false;
+    // On NTFS, a concurrent reader's brief handle can cause MoveFileExW to fail transiently.
+    for (int attempt = 0; attempt < 25; ++attempt) {
+        QSaveFile file(path);
+        if (file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.commit()) {
+            return true;
+        }
+        QThread::msleep(1);
     }
-    return true;
+    if (error)
+        *error = QStringLiteral("Cannot replace local activation pointer: %1").arg(path);
+    return false;
 }
 #else
 bool replaceLink(const QString &target, const QString &path, QString *error)
