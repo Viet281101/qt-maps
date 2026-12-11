@@ -90,7 +90,7 @@ def vector_package(root, pbf_sha):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(value)
     files = {
-        str(path.relative_to(root)): {"sha256": sha(path), "size_bytes": path.stat().st_size}
+        path.relative_to(root).as_posix(): {"sha256": sha(path), "size_bytes": path.stat().st_size}
         for path in root.rglob("*") if path.is_file()
     }
     manifest = {
