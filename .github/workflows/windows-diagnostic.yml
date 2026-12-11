@@ -10,6 +10,7 @@ on:
       - 'src/perf/PerformanceMonitor.cpp'
       - 'src/perf/ProcessTreeSamplerWindows.cpp'
       - 'tests/core/tst_OfflinePackageContract.cpp'
+      - 'tests/perf/tst_Performance.cpp'
       - 'tools/ci/make_unit14_fixture.py'
       - 'tools/ci/windows-*.ps1'
       - 'tools/ci/windows-vcpkg/vcpkg.json'

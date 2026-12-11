@@ -13,19 +13,45 @@ namespace qtmaps {
 namespace perf {
 namespace {
 
+class ScopedHandle
+{
+public:
+    explicit ScopedHandle(HANDLE handle = nullptr) : handle_(handle) {}
+    ~ScopedHandle()
+    {
+        if (handle_ && handle_ != INVALID_HANDLE_VALUE) {
+            ::CloseHandle(handle_);
+        }
+    }
+    ScopedHandle(const ScopedHandle &) = delete;
+    ScopedHandle &operator=(const ScopedHandle &) = delete;
+
+    HANDLE get() const { return handle_; }
+    explicit operator bool() const { return handle_ && handle_ != INVALID_HANDLE_VALUE; }
+
+private:
+    HANDLE handle_ = nullptr;
+};
+
 quint64 fileTimeToUint64(const FILETIME &time)
 {
     return (static_cast<quint64>(time.dwHighDateTime) << 32) |
            static_cast<quint64>(time.dwLowDateTime);
 }
 
-void populateProcessDetails(DWORD processId, ProcessSnapshot *snapshot)
+HANDLE openProcessForQuery(DWORD processId)
 {
     HANDLE handle =
         ::OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_VM_READ, FALSE, processId);
-    if (!handle) {
-        handle = ::OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, processId);
+    if (handle) {
+        return handle;
     }
+    return ::OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, processId);
+}
+
+void populateProcessDetails(DWORD processId, ProcessSnapshot *snapshot)
+{
+    ScopedHandle handle(openProcessForQuery(processId));
     if (!handle) {
         return;
     }
@@ -34,35 +60,32 @@ void populateProcessDetails(DWORD processId, ProcessSnapshot *snapshot)
     FILETIME exit{};
     FILETIME kernel{};
     FILETIME user{};
-    if (::GetProcessTimes(handle, &creation, &exit, &kernel, &user)) {
+    if (::GetProcessTimes(handle.get(), &creation, &exit, &kernel, &user)) {
         snapshot->startTimeTicks = fileTimeToUint64(creation);
         snapshot->cpuTicks = fileTimeToUint64(kernel) + fileTimeToUint64(user);
     }
 
     PROCESS_MEMORY_COUNTERS_EX memoryCounters{};
     memoryCounters.cb = sizeof(memoryCounters);
-    if (::GetProcessMemoryInfo(handle, reinterpret_cast<PROCESS_MEMORY_COUNTERS *>(&memoryCounters),
+    if (::GetProcessMemoryInfo(handle.get(),
+                               reinterpret_cast<PROCESS_MEMORY_COUNTERS *>(&memoryCounters),
                                sizeof(memoryCounters))) {
         snapshot->rssBytes = static_cast<quint64>(memoryCounters.WorkingSetSize);
     }
 
     wchar_t imagePath[4096]{};
     DWORD imageLength = static_cast<DWORD>(sizeof(imagePath) / sizeof(imagePath[0]));
-    if (::QueryFullProcessImageNameW(handle, 0, imagePath, &imageLength)) {
+    if (::QueryFullProcessImageNameW(handle.get(), 0, imagePath, &imageLength)) {
         snapshot->executablePath =
             QString::fromWCharArray(imagePath, static_cast<int>(imageLength));
     }
-
-    ::CloseHandle(handle);
 }
 
-} // namespace
-
-QHash<qint64, ProcessSnapshot> ProcessTreeSampler::readProc(QString *errorMessage)
+QHash<qint64, ProcessSnapshot> readProcessEntries(QString *errorMessage)
 {
     QHash<qint64, ProcessSnapshot> snapshots;
-    HANDLE toolhelp = ::CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-    if (toolhelp == INVALID_HANDLE_VALUE) {
+    ScopedHandle toolhelp(::CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0));
+    if (!toolhelp) {
         if (errorMessage) {
             *errorMessage =
                 QStringLiteral("CreateToolhelp32Snapshot failed (error %1)").arg(::GetLastError());
@@ -72,7 +95,7 @@ QHash<qint64, ProcessSnapshot> ProcessTreeSampler::readProc(QString *errorMessag
 
     PROCESSENTRY32W entry{};
     entry.dwSize = sizeof(entry);
-    if (::Process32FirstW(toolhelp, &entry)) {
+    if (::Process32FirstW(toolhelp.get(), &entry)) {
         do {
             if (entry.th32ProcessID == 0) {
                 continue;
@@ -82,16 +105,25 @@ QHash<qint64, ProcessSnapshot> ProcessTreeSampler::readProc(QString *errorMessag
             snapshot.parentPid = static_cast<qint64>(entry.th32ParentProcessID);
             snapshot.threadCount = static_cast<int>(entry.cntThreads);
             snapshot.commandName = QString::fromWCharArray(entry.szExeFile);
-            populateProcessDetails(entry.th32ProcessID, &snapshot);
             snapshots.insert(snapshot.pid, snapshot);
-        } while (::Process32NextW(toolhelp, &entry));
+        } while (::Process32NextW(toolhelp.get(), &entry));
     } else if (errorMessage) {
         *errorMessage = QStringLiteral("Process32FirstW failed (error %1)").arg(::GetLastError());
     }
 
-    ::CloseHandle(toolhelp);
     if (snapshots.isEmpty() && errorMessage && errorMessage->isEmpty()) {
         *errorMessage = QStringLiteral("No readable Windows process entries were found");
+    }
+    return snapshots;
+}
+
+} // namespace
+
+QHash<qint64, ProcessSnapshot> ProcessTreeSampler::readProc(QString *errorMessage)
+{
+    QHash<qint64, ProcessSnapshot> snapshots = readProcessEntries(errorMessage);
+    for (auto it = snapshots.begin(); it != snapshots.end(); ++it) {
+        populateProcessDetails(static_cast<DWORD>(it.key()), &it.value());
     }
     return snapshots;
 }
@@ -99,11 +131,13 @@ QHash<qint64, ProcessSnapshot> ProcessTreeSampler::readProc(QString *errorMessag
 QHash<qint64, ProcessSnapshot> ProcessTreeSampler::readProcForTree(qint64 rootPid,
                                                                    QString *errorMessage)
 {
-    const QHash<qint64, ProcessSnapshot> all = readProc(errorMessage);
+    const QHash<qint64, ProcessSnapshot> all = readProcessEntries(errorMessage);
     QHash<qint64, ProcessSnapshot> tree;
     const QList<qint64> pids = descendantPids(rootPid, all);
     for (qint64 pid : pids) {
-        tree.insert(pid, all.value(pid));
+        ProcessSnapshot snapshot = all.value(pid);
+        populateProcessDetails(static_cast<DWORD>(pid), &snapshot);
+        tree.insert(pid, snapshot);
     }
     if (!tree.contains(rootPid) && errorMessage && errorMessage->isEmpty()) {
         *errorMessage =

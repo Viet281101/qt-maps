@@ -62,9 +62,8 @@ bool parsePointerFile(const QString &path, QString *rawTarget, bool *existsOrLin
 
 bool writePointerFile(const QString &path, const QString &target, QString *error)
 {
-    const QJsonObject obj{
-        {QStringLiteral("schema_version"), QStringLiteral("qtmaps-activation-pointer-v1")},
-        {QStringLiteral("target"), target}};
+    const QJsonObject obj{{QStringLiteral("schema_version"), QLatin1String(kPointerSchemaVersion)},
+                          {QStringLiteral("target"), target}};
     const QByteArray bytes = QJsonDocument(obj).toJson(QJsonDocument::Compact);
     // On NTFS, a concurrent reader's brief handle can cause MoveFileExW to fail transiently.
     for (int attempt = 0; attempt < 25; ++attempt) {
