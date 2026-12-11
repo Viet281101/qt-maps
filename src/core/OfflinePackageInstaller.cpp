@@ -33,7 +33,15 @@ bool parsePointerFile(const QString &path, QString *rawTarget, bool *existsOrLin
     if (!entry.exists() || !entry.isFile() || entry.isSymLink())
         return false;
     QFile file(path);
-    if (!file.open(QIODevice::ReadOnly) || file.size() > 65536)
+    bool opened = false;
+    for (int attempt = 0; attempt < 25; ++attempt) {
+        if (file.open(QIODevice::ReadOnly)) {
+            opened = true;
+            break;
+        }
+        QThread::msleep(1);
+    }
+    if (!opened || file.size() > 65536)
         return false;
     QJsonParseError parseError;
     const QJsonDocument doc = QJsonDocument::fromJson(file.readAll(), &parseError);
