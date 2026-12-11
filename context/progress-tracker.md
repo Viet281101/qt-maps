@@ -25,14 +25,11 @@ benchmark artifacts remain ignored.
   (`First Management Demo` milestone #1 is closed at 25/25).
 - Windows follow-up ([#86](https://github.com/Viet281101/qt-maps/issues/86),
   [PR #88](https://github.com/Viet281101/qt-maps/pull/88) on `codex/windows-ci`):
-  `OfflinePackageInstaller` uses atomic `qtmaps-activation-pointer-v1` JSON
-  pointer files on `Q_OS_WIN`, `ProcessTreeSamplerWindows.cpp` implements
-  Win32 RSS + 100-ns `FILETIME` CPU sampling (`readPssRollup` returns false),
-  and `windows-diagnostic` run `48714626066` + `Unit 14C Linux offline` run
-  `48714626045` passed all checks (6/6 Windows CTest suites, `valhalla_service.exe`
-  bundling, NTFS install/rollback, and `windows-extracted-smoke`). Remaining
-  for #86: target Windows 11 laptop trial (real GPU driver, security policy,
-  and Windows performance evidence) using `qtmaps-windows-diagnostic-qt51518`.
+  NTFS atomic JSON pointers (`OfflinePackageInstaller`), Win32 RSS/CPU sampling
+  (`ProcessTreeSamplerWindows.cpp`), `BUILD_TESTING=ON` tests (6/6),
+  `valhalla_service.exe` bundling, and `windows-extracted-smoke` passed on
+  runs `48714626066` (Windows) and `48714626045` (Linux). Remaining for #86:
+  target Windows 11 laptop trial (real GPU, security policy, Windows perf).
 - [PR #53](https://github.com/Viet281101/qt-maps/pull/53) merged as `15d198a`
   on 2026-11-15 and closed #16. Project #6 records both items as `Done`.
 - The management-demo vertical slice is accepted: #9 and #1 are closed and
