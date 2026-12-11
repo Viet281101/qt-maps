@@ -185,7 +185,12 @@ private slots:
     void liveProcessTreeFindsAndRemovesControlledChild()
     {
         QProcess child;
+#ifdef Q_OS_WIN
+        child.start(QStringLiteral("ping"),
+                    {QStringLiteral("-n"), QStringLiteral("6"), QStringLiteral("127.0.0.1")});
+#else
         child.start(QStringLiteral("/bin/sleep"), {QStringLiteral("5")});
+#endif
         QVERIFY(child.waitForStarted());
         const qint64 childPid = child.processId();
         const qint64 rootPid = QCoreApplication::applicationPid();
@@ -195,7 +200,11 @@ private slots:
         QString treeError;
         const auto directTree = ProcessTreeSampler::readProcForTree(rootPid, &treeError);
         const bool directChildFound = directTree.contains(childPid);
+#ifdef Q_OS_WIN
+        child.kill();
+#else
         child.terminate();
+#endif
         QVERIFY(child.waitForFinished());
         QVERIFY2(
             childFound,
@@ -218,10 +227,20 @@ private slots:
     {
         quint64 pssBytes = 0;
         QString error;
+#ifdef Q_OS_WIN
+        QVERIFY(!ProcessTreeSampler::readPssRollup(QCoreApplication::applicationPid(), &pssBytes,
+                                                   &error));
+        QVERIFY(!error.isEmpty());
+        const auto tree =
+            ProcessTreeSampler::readProcForTree(QCoreApplication::applicationPid(), &error);
+        QVERIFY2(tree.contains(QCoreApplication::applicationPid()), qPrintable(error));
+        QVERIFY(tree.value(QCoreApplication::applicationPid()).rssBytes > 0);
+#else
         QVERIFY2(ProcessTreeSampler::readPssRollup(QCoreApplication::applicationPid(), &pssBytes,
                                                    &error),
                  qPrintable(error));
         QVERIFY(pssBytes > 0);
+#endif
     }
 
     void csvEscapesAndWritesHeaderOnce()
@@ -329,7 +348,15 @@ private slots:
         QVERIFY(recordingSpy.count() >= 2);
         QVERIFY(QFile::exists(directory.filePath(QStringLiteral("run-processes.csv"))));
 
+#ifdef Q_OS_WIN
+        const QString blockerPath = directory.filePath(QStringLiteral("blocker"));
+        QFile blocker(blockerPath);
+        QVERIFY(blocker.open(QIODevice::WriteOnly));
+        blocker.close();
+        QVERIFY(monitor.startBenchmark(blockerPath + QStringLiteral("/run.csv")));
+#else
         QVERIFY(monitor.startBenchmark(QStringLiteral("/proc/qtmaps-forbidden/run.csv")));
+#endif
         QTRY_VERIFY_WITH_TIMEOUT(!monitor.errorMessage().isEmpty(), 1000);
         QVERIFY(!monitor.recording());
     }

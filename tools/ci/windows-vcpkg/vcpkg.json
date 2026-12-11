@@ -4,6 +4,12 @@
   "builtin-baseline": "fd4e7beeab52c34a9ab70445809f1fae071cb371",
   "dependencies": [
     "qt5-location",
-    "qt5-tools"
+    "qt5-tools",
+    {
+      "name": "sqlite3",
+      "features": [
+        "fts5"
+      ]
+    }
   ]
 }

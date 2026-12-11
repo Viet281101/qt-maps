@@ -21,7 +21,15 @@ benchmark artifacts remain ignored.
   PR #83 repaired the soak regression. Linux `v1.0` was tagged at
   `bafea54` on 2026-12-03 after exact-main CI, the reference matrix and soak,
   and offline real-data VM acceptance. See [#81](https://github.com/Viet281101/qt-maps/issues/81).
-- The active GitHub milestone is `Post-demo stabilization` with no due date.
+- The active GitHub milestone is `Post-demo stabilization` with no due date
+  (`First Management Demo` milestone #1 is closed at 25/25).
+- Windows follow-up ([#86](https://github.com/Viet281101/qt-maps/issues/86),
+  [PR #88](https://github.com/Viet281101/qt-maps/pull/88) on `codex/windows-ci`):
+  NTFS atomic JSON pointers (`OfflinePackageInstaller`), Win32 RSS/CPU sampling
+  (`ProcessTreeSamplerWindows.cpp`), `BUILD_TESTING=ON` tests (6/6),
+  `valhalla_service.exe` bundling, and `windows-extracted-smoke` passed on
+  runs `48714626066` (Windows) and `48714626045` (Linux). Remaining for #86:
+  target Windows 11 laptop trial (real GPU, security policy, Windows perf).
 - [PR #53](https://github.com/Viet281101/qt-maps/pull/53) merged as `15d198a`
   on 2026-11-15 and closed #16. Project #6 records both items as `Done`.
 - The management-demo vertical slice is accepted: #9 and #1 are closed and

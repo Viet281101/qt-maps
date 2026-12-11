@@ -5,6 +5,13 @@ on:
     paths:
       - 'CMakeLists.txt'
       - '.github/workflows/windows-diagnostic.yml'
+      - 'src/core/OfflinePackageInstaller.cpp'
+      - 'src/core/OfflinePackageInstaller.h'
+      - 'src/perf/PerformanceMonitor.cpp'
+      - 'src/perf/ProcessTreeSamplerWindows.cpp'
+      - 'tests/core/tst_OfflinePackageContract.cpp'
+      - 'tests/perf/tst_Performance.cpp'
+      - 'tools/ci/make_unit14_fixture.py'
       - 'tools/ci/windows-*.ps1'
       - 'tools/ci/windows-vcpkg/vcpkg.json'
   workflow_dispatch:
@@ -141,10 +148,33 @@ jobs:
         run: |
           & ./tools/ci/windows-maplibre-build.ps1 -QtRoot $env:QTMAPS_QT_ROOT -OutputRoot (Join-Path $env:RUNNER_TEMP 'mlqt')
 
-      - name: Build and smoke the deployed diagnostic ZIP
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install pinned pyvalhalla and build synthetic Windows offline fixture
         shell: pwsh
         run: |
-          & ./tools/ci/windows-diagnostic-build.ps1 -QtRoot $env:QTMAPS_QT_ROOT -MapLibreInstall (Join-Path $env:RUNNER_TEMP 'mlqt/install')
+          $ErrorActionPreference = 'Stop'
+          python -m venv generated/ci/valhalla-venv
+          if ($LASTEXITCODE -ne 0) { throw 'python -m venv failed' }
+          $py = 'generated/ci/valhalla-venv/Scripts/python.exe'
+          & $py -m pip install --upgrade pip
+          if ($LASTEXITCODE -ne 0) { throw 'pip upgrade failed' }
+          & $py -m pip install pyvalhalla==3.9.1 osmium
+          if ($LASTEXITCODE -ne 0) { throw 'pip install pyvalhalla/osmium failed' }
+          $site = (& $py -c "import pathlib, valhalla; print(pathlib.Path(valhalla.__file__).resolve().parent.parent)").Trim()
+          if ($LASTEXITCODE -ne 0 -or -not $site) { throw 'Failed to locate pyvalhalla site-packages' }
+          & $py tools/ci/make_unit14_fixture.py --output generated/ci/fixture --valhalla-site $site
+          if ($LASTEXITCODE -ne 0) { throw 'make_unit14_fixture.py failed' }
+          & $py tools/routing/prepare_reference_runtime_config.py --base-config generated/ci/fixture/graph-build/valhalla.json --output generated/ci/fixture/graph-build/runtime-18002.json --port 18002
+          if ($LASTEXITCODE -ne 0) { throw 'prepare_reference_runtime_config.py failed' }
+          Add-Content -Path $env:GITHUB_ENV -Value "QTMAPS_VALHALLA_SITE=$site"
+
+      - name: Build, test, and smoke the deployed diagnostic ZIP
+        shell: pwsh
+        run: |
+          & ./tools/ci/windows-diagnostic-build.ps1 -QtRoot $env:QTMAPS_QT_ROOT -MapLibreInstall (Join-Path $env:RUNNER_TEMP 'mlqt/install') -ValhallaSite $env:QTMAPS_VALHALLA_SITE -FixtureDir generated/ci/fixture -RunTests
           $zip = 'generated/windows-diagnostic/qtmaps-windows-diagnostic-qt51518.zip'
           $hash = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant()
           "$hash  qtmaps-windows-diagnostic-qt51518.zip" | Set-Content -Encoding ascii generated/windows-diagnostic/SHA256SUMS
@@ -159,6 +189,14 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+      - name: Upload synthetic smoke fixture for extracted runner
+        uses: actions/upload-artifact@v4
+        with:
+          name: qtmaps-windows-smoke-fixture
+          path: generated/ci/fixture
+          retention-days: 1
+          if-no-files-found: error
+
   windows-extracted-smoke:
     needs: windows-diagnostic
     runs-on: windows-2022
@@ -169,6 +207,12 @@ jobs:
         with:
           name: qtmaps-windows-diagnostic-qt51518
           path: ${{ runner.temp }}\qtmaps-artifact
+
+      - name: Download the synthetic smoke fixture
+        uses: actions/download-artifact@v4
+        with:
+          name: qtmaps-windows-smoke-fixture
+          path: ${{ runner.temp }}\qtmaps-smoke-fixture
 
       - name: Verify SHA-256 and smoke the extracted EXE on a clean runner
         shell: pwsh
@@ -213,4 +257,67 @@ jobs:
           $log = Invoke-ExtractedProbe 'maplibre-probe' @('--maplibre-probe', '--exit-after', '3', '--disable-instrumentation')
           if ($log -notmatch 'availableServiceProviders=.*maplibre') {
             throw "Extracted MapLibre provider probe failed: $log"
+          }
+          $fixture = Join-Path $env:RUNNER_TEMP 'qtmaps-smoke-fixture'
+          $smokeRoot = Join-Path $env:RUNNER_TEMP 'qtmaps-extracted-smoke'
+          if (Test-Path $smokeRoot) { Remove-Item -Recurse -Force $smokeRoot }
+          $bundleA = Join-Path $smokeRoot 'bundle-a'
+          $bundleB = Join-Path $smokeRoot 'bundle-b'
+          $bundleAct = Join-Path $smokeRoot 'bundle-activation'
+          $graphAct = Join-Path $smokeRoot 'routing-activation'
+          New-Item -ItemType Directory -Force -Path @($bundleA, $bundleB, $bundleAct, $graphAct) | Out-Null
+          foreach ($b in @($bundleA, $bundleB)) {
+            Copy-Item (Join-Path $fixture 'vector') (Join-Path $b 'vector') -Recurse
+            Copy-Item (Join-Path $fixture 'raster') (Join-Path $b 'raster') -Recurse
+            Copy-Item (Join-Path $fixture 'search') (Join-Path $b 'search') -Recurse
+            $bundleContract = @{
+              schema_version = 'qtmaps-local-map-search-bundle-v1'
+              bundle_id = (Split-Path $b -Leaf)
+              components = @{ vector = 'vector'; raster = 'raster'; search = 'search' }
+              source = @{ name = 'synthetic-ci-fixture'; retrieved_on = '2026-12-09' }
+              attribution = '© OpenStreetMap contributors, ODbL 1.0'
+              installed_size_bytes = 0
+            } | ConvertTo-Json -Depth 4
+            Set-Content -Encoding utf8 -Path (Join-Path $b 'bundle.json') -Value $bundleContract
+          }
+          $fixtureMeta = Get-Content -Raw (Join-Path $fixture 'fixture.json') | ConvertFrom-Json
+          Copy-Item (Join-Path $fixture 'graph-build') (Join-Path $smokeRoot 'graph-build') -Recurse
+          $routingContractPath = Join-Path $smokeRoot 'routing-graph.json'
+          $routingContract = @{
+            schema_version = 'qtmaps-routing-graph-activation-v1'
+            graph_id = 'ci-synthetic-graph'
+            graph_path = 'graph-build/tiles'
+            source_pbf_sha256 = $fixtureMeta.pbf_sha256
+            attribution = '© OpenStreetMap contributors, ODbL 1.0'
+            installed_size_bytes = 0
+          } | ConvertTo-Json -Depth 4
+          Set-Content -Encoding utf8 -Path $routingContractPath -Value $routingContract
+          $runtimeCfgPath = Join-Path $smokeRoot 'graph-build/runtime-18002.json'
+          $runtimeCfg = Get-Content -Raw $runtimeCfgPath | ConvertFrom-Json
+          $runtimeCfg.mjolnir.tile_dir = (Resolve-Path (Join-Path $smokeRoot 'graph-build/tiles')).Path
+          $runtimeCfg.mjolnir | Add-Member -NotePropertyName tile_extract -NotePropertyValue '' -Force
+          Write-Host ("runtime mjolnir: tile_dir={0} tile_extract='{1}'" -f $runtimeCfg.mjolnir.tile_dir, $runtimeCfg.mjolnir.tile_extract)
+          Set-Content -Encoding utf8 -Path $runtimeCfgPath -Value ($runtimeCfg | ConvertTo-Json -Depth 8)
+
+          Invoke-ExtractedProbe 'install-bundle-a' @('--install-local-bundle', $bundleA, '--bundle-activation-root', $bundleAct) | Out-Null
+          Invoke-ExtractedProbe 'install-bundle-b' @('--install-local-bundle', $bundleB, '--bundle-activation-root', $bundleAct) | Out-Null
+          Invoke-ExtractedProbe 'rollback-bundle' @('--rollback-local-bundle', '--bundle-activation-root', $bundleAct) | Out-Null
+          Invoke-ExtractedProbe 'activate-graph' @('--activate-routing-graph', $routingContractPath, '--routing-activation-root', $graphAct) | Out-Null
+          $valhallaExe = Join-Path $stage 'valhalla/valhalla_service.exe'
+          if (-not (Test-Path $valhallaExe -PathType Leaf)) { throw 'Extracted valhalla_service.exe is missing' }
+          $offlineLog = Invoke-ExtractedProbe 'offline-fixture-smoke' @(
+            '--unit03-local-map', '--routing-demo',
+            '--bundle-activation-root', $bundleAct,
+            '--routing-activation-root', $graphAct,
+            '--valhalla-service', $valhallaExe,
+            '--valhalla-config', $runtimeCfgPath,
+            '--valhalla-port', '18002',
+            '--exit-after', '4',
+            '--disable-instrumentation'
+          )
+          if ($offlineLog -notmatch 'Runtime packages:' -or $offlineLog -match 'Active bundle is invalid' -or $offlineLog -match 'Active routing graph is invalid') {
+            throw "Extracted offline fixture smoke failed: $offlineLog"
+          }
+          if ($offlineLog -notmatch 'probeMode=\s*unit04-routing-valhalla' -or $offlineLog -notmatch 'selected:\s*true') {
+            throw "Extracted Valhalla routing smoke failed: $offlineLog"
           }

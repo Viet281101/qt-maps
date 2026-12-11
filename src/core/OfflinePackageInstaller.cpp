@@ -12,6 +12,7 @@
 #include <QLockFile>
 #include <QSaveFile>
 #include <QStorageInfo>
+#include <QThread>
 #include <QUuid>
 
 #include <cstdio>
@@ -20,6 +21,63 @@ namespace qtmaps {
 namespace core {
 namespace {
 QString linkPath(const QString &root, const QString &name) { return QDir(root).filePath(name); }
+
+#ifdef Q_OS_WIN
+constexpr auto kPointerSchemaVersion = "qtmaps-activation-pointer-v1";
+
+bool parsePointerFile(const QString &path, QString *rawTarget, bool *existsOrLink)
+{
+    const QFileInfo entry(path);
+    if (existsOrLink)
+        *existsOrLink = entry.exists() || entry.isSymLink();
+    if (!entry.exists() || !entry.isFile() || entry.isSymLink())
+        return false;
+    QFile file(path);
+    bool opened = false;
+    for (int attempt = 0; attempt < 25; ++attempt) {
+        if (file.open(QIODevice::ReadOnly)) {
+            opened = true;
+            break;
+        }
+        QThread::msleep(1);
+    }
+    if (!opened || file.size() > 65536)
+        return false;
+    QJsonParseError parseError;
+    const QJsonDocument doc = QJsonDocument::fromJson(file.readAll(), &parseError);
+    if (parseError.error != QJsonParseError::NoError || !doc.isObject())
+        return false;
+    const QJsonObject obj = doc.object();
+    if (obj.value(QStringLiteral("schema_version")).toString() !=
+        QLatin1String(kPointerSchemaVersion)) {
+        return false;
+    }
+    const QString target = obj.value(QStringLiteral("target")).toString();
+    if (target.isEmpty())
+        return false;
+    if (rawTarget)
+        *rawTarget = target;
+    return true;
+}
+
+bool writePointerFile(const QString &path, const QString &target, QString *error)
+{
+    const QJsonObject obj{{QStringLiteral("schema_version"), QLatin1String(kPointerSchemaVersion)},
+                          {QStringLiteral("target"), target}};
+    const QByteArray bytes = QJsonDocument(obj).toJson(QJsonDocument::Compact);
+    // On NTFS, a concurrent reader's brief handle can cause MoveFileExW to fail transiently.
+    for (int attempt = 0; attempt < 25; ++attempt) {
+        QSaveFile file(path);
+        if (file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.commit()) {
+            return true;
+        }
+        QThread::msleep(1);
+    }
+    if (error)
+        *error = QStringLiteral("Cannot replace local activation pointer: %1").arg(path);
+    return false;
+}
+#else
 bool replaceLink(const QString &target, const QString &path, QString *error)
 {
     if (!QFile::link(target, path)) {
@@ -40,6 +98,7 @@ bool movePointer(const QString &source, const QString &destination, QString *err
         *error = QStringLiteral("Cannot replace local activation pointer: %1").arg(destination);
     return false;
 }
+#endif
 
 bool switchPointer(const QString &activationRoot, const QString &currentName,
                    const QString &previousName, const QString &requestedTarget, bool rollback,
@@ -53,6 +112,29 @@ bool switchPointer(const QString &activationRoot, const QString &currentName,
     }
     const QString current = linkPath(activationRoot, currentName);
     const QString previous = linkPath(activationRoot, previousName);
+#ifdef Q_OS_WIN
+    for (const QString &path : {current, previous}) {
+        bool exists = false;
+        const bool valid = parsePointerFile(path, nullptr, &exists);
+        if (exists && !valid) {
+            if (error)
+                *error =
+                    QStringLiteral("Activation pointer is not a valid pointer file: %1").arg(path);
+            return false;
+        }
+    }
+    const QString target =
+        rollback ? OfflinePackageInstaller::resolvePointerTarget(previous) : requestedTarget;
+    if (target.isEmpty()) {
+        if (error)
+            *error = QStringLiteral("No previous valid activation is available for rollback");
+        return false;
+    }
+    const QString oldTarget = OfflinePackageInstaller::resolvePointerTarget(current);
+    if (!oldTarget.isEmpty() && !writePointerFile(previous, oldTarget, error))
+        return false;
+    return writePointerFile(current, target, error);
+#else
     for (const QString &path : {current, previous}) {
         const QFileInfo entry(path);
         if (entry.exists() && !entry.isSymLink()) {
@@ -92,8 +174,21 @@ bool switchPointer(const QString &activationRoot, const QString &currentName,
         return false;
     }
     return true;
+#endif
 }
 } // namespace
+
+QString OfflinePackageInstaller::resolvePointerTarget(const QString &pointerPath)
+{
+#ifdef Q_OS_WIN
+    QString rawTarget;
+    if (!parsePointerFile(pointerPath, &rawTarget, nullptr))
+        return QString();
+    return QFileInfo(rawTarget).canonicalFilePath();
+#else
+    return QFileInfo(pointerPath).canonicalFilePath();
+#endif
+}
 
 bool OfflinePackageInstaller::validateCandidate(const QString &bundlePath,
                                                 MapSearchBundleContract *contract,
@@ -137,7 +232,7 @@ bool OfflinePackageInstaller::resolveActiveBundle(const QString &activationRoot,
     }
     *paths = ActiveBundlePaths{};
     const QString current = linkPath(activationRoot, QStringLiteral("current"));
-    const QString snapshot = QFileInfo(current).canonicalFilePath();
+    const QString snapshot = resolvePointerTarget(current);
     MapSearchBundleContract contract;
     if (snapshot.isEmpty() ||
         !MapSearchBundleContract::loadAndValidate(snapshot, &contract, errorMessage)) {
@@ -243,7 +338,7 @@ QString OfflinePackageInstaller::activeRoutingGraphPath(const QString &activatio
                                                         QString *errorMessage)
 {
     const QString current = linkPath(activationRoot, QStringLiteral("routing-current.json"));
-    const QString snapshot = QFileInfo(current).canonicalFilePath();
+    const QString snapshot = resolvePointerTarget(current);
     RoutingGraphActivationContract contract;
     if (snapshot.isEmpty() || !validateRoutingGraph(snapshot, &contract, errorMessage)) {
         if (snapshot.isEmpty() && errorMessage)

@@ -189,6 +189,8 @@ private:
         const int logicalCpuCount = std::max(1, QThread::idealThreadCount());
 #if defined(Q_OS_UNIX)
         const long clockTicksPerSecond = ::sysconf(_SC_CLK_TCK);
+#elif defined(Q_OS_WIN)
+        const long clockTicksPerSecond = 10000000L; // FILETIME 100-ns units.
 #else
         const long clockTicksPerSecond = 1; // Sampling fails explicitly on unsupported platforms.
 #endif

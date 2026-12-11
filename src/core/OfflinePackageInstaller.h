@@ -15,6 +15,8 @@ struct ActiveBundlePaths
 class OfflinePackageInstaller final
 {
 public:
+    // Resolves a local activation pointer (symlink on POSIX, atomic pointer file on Windows).
+    static QString resolvePointerTarget(const QString &pointerPath);
     // Validation uses the existing map, raster, orthography, and search validators.
     static bool validateCandidate(const QString &bundlePath, MapSearchBundleContract *contract,
                                   QString *errorMessage);

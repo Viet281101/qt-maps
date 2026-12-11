@@ -8,6 +8,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
+if(MSVC)
+    add_compile_options(/utf-8)
+endif()
 
 set(QTMAPS_MIN_QT_VERSION "5.15.18" CACHE STRING
     "Minimum Qt 5 version; set to 5.15.13 only for the documented comparison build")
@@ -104,6 +107,9 @@ add_library(qtmaps_perf STATIC
 )
 target_include_directories(qtmaps_perf PUBLIC "${CMAKE_SOURCE_DIR}/src")
 target_link_libraries(qtmaps_perf PUBLIC Qt5::Core Qt5::Quick)
+if(WIN32)
+    target_link_libraries(qtmaps_perf PRIVATE psapi)
+endif()
 
 add_library(qtmaps_map STATIC
     src/map/BoundedCameraController.cpp
