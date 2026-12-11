@@ -24,13 +24,15 @@ benchmark artifacts remain ignored.
 - The active GitHub milestone is `Post-demo stabilization` with no due date
   (`First Management Demo` milestone #1 is closed at 25/25).
 - Windows follow-up ([#86](https://github.com/Viet281101/qt-maps/issues/86),
-  branch `codex/windows-ci`): `OfflinePackageInstaller` now uses atomic
-  `qtmaps-activation-pointer-v1` JSON pointer files on `Q_OS_WIN`,
-  `ProcessTreeSamplerWindows.cpp` implements Win32 process/memory/CPU sampling
-  (RSS + 100-ns `FILETIME` ticks; PSS stays explicitly unavailable), and
-  `windows-diagnostic.yml` / `windows-diagnostic-build.ps1` add `BUILD_TESTING=ON`
-  unit tests, `pyvalhalla` `valhalla_service.exe` bundling, and offline fixture
-  smoke. Pending Windows CI run and target Windows 11 laptop verification.
+  [PR #88](https://github.com/Viet281101/qt-maps/pull/88) on `codex/windows-ci`):
+  `OfflinePackageInstaller` uses atomic `qtmaps-activation-pointer-v1` JSON
+  pointer files on `Q_OS_WIN`, `ProcessTreeSamplerWindows.cpp` implements
+  Win32 RSS + 100-ns `FILETIME` CPU sampling (`readPssRollup` returns false),
+  and `windows-diagnostic` run `48714626066` + `Unit 14C Linux offline` run
+  `48714626045` passed all checks (6/6 Windows CTest suites, `valhalla_service.exe`
+  bundling, NTFS install/rollback, and `windows-extracted-smoke`). Remaining
+  for #86: target Windows 11 laptop trial (real GPU driver, security policy,
+  and Windows performance evidence) using `qtmaps-windows-diagnostic-qt51518`.
 - [PR #53](https://github.com/Viet281101/qt-maps/pull/53) merged as `15d198a`
   on 2026-11-15 and closed #16. Project #6 records both items as `Done`.
 - The management-demo vertical slice is accepted: #9 and #1 are closed and
