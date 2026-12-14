@@ -53,6 +53,8 @@ def directory_size(path):
 
 
 def cpu_metadata():
+    if sys.platform == "win32":
+        return platform.processor() or "Unknown", None, os.cpu_count()
     model = "Unknown"
     physical_pairs = set()
     current = {}
@@ -72,7 +74,30 @@ def cpu_metadata():
 
 
 def memory_bytes():
-    for line in Path("/proc/meminfo").read_text(encoding="utf-8").splitlines():
+    if sys.platform == "win32":
+        import ctypes
+
+        class MemoryStatusEx(ctypes.Structure):
+            _fields_ = [
+                ("dwLength", ctypes.c_ulong),
+                ("dwMemoryLoad", ctypes.c_ulong),
+                ("ullTotalPhys", ctypes.c_ulonglong),
+                ("ullAvailPhys", ctypes.c_ulonglong),
+                ("ullTotalPageFile", ctypes.c_ulonglong),
+                ("ullAvailPageFile", ctypes.c_ulonglong),
+                ("ullTotalVirtual", ctypes.c_ulonglong),
+                ("ullAvailVirtual", ctypes.c_ulonglong),
+                ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
+            ]
+
+        status = MemoryStatusEx(dwLength=ctypes.sizeof(MemoryStatusEx))
+        if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+            return int(status.ullTotalPhys)
+        return 0
+    meminfo = Path("/proc/meminfo")
+    if not meminfo.exists():
+        return 0
+    for line in meminfo.read_text(encoding="utf-8").splitlines():
         if line.startswith("MemTotal:"):
             return int(line.split()[1]) * 1024
     return 0
@@ -103,8 +128,8 @@ def collect_metadata(args, root, output_dir):
     dirty = False if args.code_revision else (
         subprocess.run(["git", "diff", "--quiet", "HEAD"], cwd=root).returncode != 0
     )
-    qmake = args.qt_prefix / "bin/qmake"
-    qt_version = command_output([str(qmake), "-query", "QT_VERSION"], root)
+    qmake = args.qt_prefix / ("bin/qmake.exe" if sys.platform == "win32" else "bin/qmake")
+    qt_version = command_output([str(qmake), "-query", "QT_VERSION"], root) if qmake.exists() else "Unknown"
     valhalla_version = command_output([str(args.valhalla_service), "--version"], root)
     return {
         "schema_version": "qtmaps-benchmark-session-v1",
@@ -138,6 +163,12 @@ def collect_metadata(args, root, output_dir):
 
 
 def runtime_environment(root, qt_prefix, platform_name=None):
+    if sys.platform == "win32":
+        environment = os.environ.copy()
+        environment.setdefault("QSG_RENDER_LOOP", "default")
+        if platform_name:
+            environment["QT_QPA_PLATFORM"] = platform_name
+        return environment
     qmake = qt_prefix / "bin/qmake"
     if not qmake.is_file():
         raise RuntimeError(f"Qt qmake is missing: {qmake}")
@@ -185,6 +216,8 @@ def runtime_environment(root, qt_prefix, platform_name=None):
 
 
 def offline_prefix():
+    if sys.platform == "win32":
+        return []
     return [
         "unshare",
         "-Urn",
@@ -196,6 +229,8 @@ def offline_prefix():
 
 
 def verify_offline_available(root, environment):
+    if sys.platform == "win32":
+        return
     result = subprocess.run(
         offline_prefix() + ["/bin/true"],
         cwd=root,
@@ -648,7 +683,7 @@ def main():
     )
 
     all_succeeded = True
-    if not args.skip_overhead:
+    if not args.skip_overhead and Path("/proc").is_dir():
         run_sampler_overhead(args, root, session_dir, environment)
     for network_mode in modes:
         for scenario in args.scenarios:

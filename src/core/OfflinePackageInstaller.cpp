@@ -357,8 +357,14 @@ bool readRoutingConfig(const QString &path, QJsonObject *config, QString *error)
             *error = QStringLiteral("Cannot read routing configuration");
         return false;
     }
+    const QByteArray bytes = file.readAll();
+    if (bytes.startsWith(QByteArrayLiteral("\xEF\xBB\xBF"))) {
+        if (error)
+            *error = QStringLiteral("Invalid routing configuration: UTF-8 BOM is not supported");
+        return false;
+    }
     QJsonParseError parseError;
-    const auto document = QJsonDocument::fromJson(file.readAll(), &parseError);
+    const auto document = QJsonDocument::fromJson(bytes, &parseError);
     if (parseError.error != QJsonParseError::NoError || !document.isObject() ||
         !document.object().value(QStringLiteral("mjolnir")).isObject()) {
         if (error)

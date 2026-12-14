@@ -39,6 +39,7 @@ QStringList BenchmarkCsvWriter::columns()
             QStringLiteral("interaction_frame_time_p50_ms"),
             QStringLiteral("interaction_frame_time_p95_ms"),
             QStringLiteral("interaction_frame_time_p99_ms"),
+            QStringLiteral("interaction_frames_over_50ms"),
             QStringLiteral("interaction_frames_over_100ms"),
             QStringLiteral("settling_frame_count"),
             QStringLiteral("settling_frame_average_ms"),

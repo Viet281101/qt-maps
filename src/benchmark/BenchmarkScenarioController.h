@@ -98,6 +98,7 @@ private:
     QTimer warmupTimer_;
     QTimer completionTimer_;
     QTimer cameraTimer_;
+    QTimer backendWaitTimer_;
     QTimer deviationTimer_;
 };
 

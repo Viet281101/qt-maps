@@ -82,6 +82,10 @@ void registerStartupOptions(QCommandLineParser &parser)
     parser.addOption(
         {QStringLiteral("routing-fixture-only"),
          QStringLiteral("Do not start Valhalla; keep the routing UI on its recorded fixture")});
+    parser.addOption(
+        {QStringLiteral("smoke-valhalla-route"),
+         QStringLiteral(
+             "Verify Valhalla readiness and serve one synthetic fixture route, then exit")});
     parser.addOption({QStringLiteral("valhalla-service"),
                       QStringLiteral("Native valhalla_service executable"), QStringLiteral("path"),
                       QStringLiteral("generated/unit-04/valhalla-venv/lib/python3.12/site-packages/"

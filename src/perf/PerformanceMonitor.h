@@ -43,6 +43,7 @@ public:
 
     void attachWindow(QQuickWindow *window);
     void setMetadata(const QVariantMap &metadata);
+    void setMetadataValue(const QString &key, const QVariant &value);
     void setSamplingInterval(int milliseconds);
     void setPssSamplingInterval(int milliseconds);
     void setWarmupSeconds(int seconds);
@@ -68,8 +69,8 @@ signals:
                             bool interactionActive, int interactionFrameCount,
                             double interactionAverageFps, double frameTimeP50Milliseconds,
                             double frameTimeP95Milliseconds, double frameTimeP99Milliseconds,
-                            int framesOver100Milliseconds, int settlingFrameCount,
-                            double settlingFrameAverageMilliseconds,
+                            int framesOver50Milliseconds, int framesOver100Milliseconds,
+                            int settlingFrameCount, double settlingFrameAverageMilliseconds,
                             double settlingFrameMaximumMilliseconds);
 
 private slots:

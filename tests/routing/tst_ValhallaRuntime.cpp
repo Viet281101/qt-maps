@@ -669,6 +669,25 @@ private slots:
         QVERIFY(!controller.statusMessage().contains(QStringLiteral("fixture")));
         controller.stopBackend();
     }
+
+    void rejectsUtf8BomInValhallaConfig()
+    {
+        QTemporaryDir temporary;
+        QVERIFY(temporary.isValid());
+        const quint16 port = unusedLoopbackPort();
+        QVERIFY(port != 0);
+        const QJsonObject service{
+            {QStringLiteral("listen"), QStringLiteral("tcp://127.0.0.1:%1").arg(port)}};
+        const QJsonObject config{
+            {QStringLiteral("httpd"), QJsonObject{{QStringLiteral("service"), service}}}};
+        const QString configPath = temporary.path() + QStringLiteral("/bom.json");
+        writeFile(configPath, QByteArrayLiteral("\xEF\xBB\xBF") +
+                                  QJsonDocument(config).toJson(QJsonDocument::Compact));
+        ValhallaServiceManager manager;
+        manager.start(QCoreApplication::applicationFilePath(), configPath, port, 1, 2000);
+        QCOMPARE(manager.state(), ValhallaServiceManager::State::Error);
+        QVERIFY(manager.errorMessage().contains(QStringLiteral("UTF-8 BOM")));
+    }
 };
 
 int main(int argc, char **argv)
