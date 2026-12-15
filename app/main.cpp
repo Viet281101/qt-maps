@@ -754,24 +754,28 @@ int main(int argc, char *argv[])
                 routingController.calculateRoute();
             });
         auto checkSmokeState = [&routingController, routeRequested, finishSmoke]() {
-            if (routingController.backendState() ==
-                qtmaps::routing::ValhallaServiceManager::State::Error) {
-                finishSmoke(false, QStringLiteral("QTMAPS_VALHALLA_SMOKE_ROUTE_FAILED: %1")
-                                       .arg(routingController.statusMessage()));
-                return;
-            }
-            if (!*routeRequested || routingController.loading()) {
-                return;
-            }
-            if (routingController.routeAvailable() &&
-                routingController.sourceLabel() == QLatin1String("Valhalla local") &&
-                routingController.distanceMeters() > 0.0) {
-                finishSmoke(true, QStringLiteral("QTMAPS_VALHALLA_SMOKE_ROUTE_OK distance_m=%1")
-                                      .arg(routingController.distanceMeters()));
-            } else {
-                finishSmoke(false, QStringLiteral("QTMAPS_VALHALLA_SMOKE_ROUTE_FAILED: %1")
-                                       .arg(routingController.statusMessage()));
-            }
+            QTimer::singleShot(
+                0, &routingController, [&routingController, routeRequested, finishSmoke]() {
+                    if (routingController.backendState() ==
+                        qtmaps::routing::ValhallaServiceManager::State::Error) {
+                        finishSmoke(false, QStringLiteral("QTMAPS_VALHALLA_SMOKE_ROUTE_FAILED: %1")
+                                               .arg(routingController.statusMessage()));
+                        return;
+                    }
+                    if (!*routeRequested || routingController.loading()) {
+                        return;
+                    }
+                    if (routingController.routeAvailable() &&
+                        routingController.sourceLabel() == QLatin1String("Valhalla local") &&
+                        routingController.distanceMeters() > 0.0) {
+                        finishSmoke(true,
+                                    QStringLiteral("QTMAPS_VALHALLA_SMOKE_ROUTE_OK distance_m=%1")
+                                        .arg(routingController.distanceMeters()));
+                    } else {
+                        finishSmoke(false, QStringLiteral("QTMAPS_VALHALLA_SMOKE_ROUTE_FAILED: %1")
+                                               .arg(routingController.statusMessage()));
+                    }
+                });
         };
         QObject::connect(&routingController, &qtmaps::routing::RoutingController::stateChanged,
                          &application, checkSmokeState);
