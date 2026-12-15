@@ -738,17 +738,21 @@ int main(int argc, char *argv[])
             }
             shutdownCoordinator.requestQuit();
         };
-        QObject::connect(&routingController, &qtmaps::routing::RoutingController::backendReady,
-                         &application, [&routingController, routeRequested]() {
-                             if (*routeRequested) {
-                                 return;
-                             }
-                             *routeRequested = true;
-                             routingController.setOriginInput(QStringLiteral("21.025, 105.845"));
-                             routingController.setDestinationInput(
-                                 QStringLiteral("21.025, 105.855"));
-                             routingController.calculateRoute();
-                         });
+        QObject::connect(
+            &routingController, &qtmaps::routing::RoutingController::backendReady, &application,
+            [&routingController, routeRequested, finishSmoke]() {
+                if (*routeRequested) {
+                    return;
+                }
+                if (!routingController.setOriginInput(QStringLiteral("21.025, 105.845")) ||
+                    !routingController.setDestinationInput(QStringLiteral("21.025, 105.855"))) {
+                    finishSmoke(false, QStringLiteral("QTMAPS_VALHALLA_SMOKE_ROUTE_FAILED: "
+                                                      "invalid smoke coordinates"));
+                    return;
+                }
+                *routeRequested = true;
+                routingController.calculateRoute();
+            });
         auto checkSmokeState = [&routingController, routeRequested, finishSmoke]() {
             if (routingController.backendState() ==
                 qtmaps::routing::ValhallaServiceManager::State::Error) {
