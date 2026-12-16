@@ -61,6 +61,10 @@ double FrameMetrics::frameTimeP99Milliseconds() const
 {
     return statistics_.interactionFrameTimePercentile(99.0);
 }
+int FrameMetrics::framesOver50Milliseconds() const
+{
+    return statistics_.interactionFrameTimeOverThresholdCount(50.0);
+}
 int FrameMetrics::framesOver100Milliseconds() const
 {
     return statistics_.interactionFrameTimeOverThresholdCount(100.0);
@@ -136,9 +140,9 @@ void FrameMetrics::publishInterval()
         emit sampleReady(currentFps_, averageFps(), onePercentLowFps(), interactionActive_,
                          interactionFrameCount(), interactionAverageFps(),
                          frameTimeP50Milliseconds(), frameTimeP95Milliseconds(),
-                         frameTimeP99Milliseconds(), framesOver100Milliseconds(),
-                         settlingFrameCount(), settlingFrameAverageMilliseconds(),
-                         settlingFrameMaximumMilliseconds());
+                         frameTimeP99Milliseconds(), framesOver50Milliseconds(),
+                         framesOver100Milliseconds(), settlingFrameCount(),
+                         settlingFrameAverageMilliseconds(), settlingFrameMaximumMilliseconds());
         return;
     }
     currentFps_ = intervalFrames_ * 1000.0 / elapsedMilliseconds;
@@ -148,7 +152,7 @@ void FrameMetrics::publishInterval()
     emit sampleReady(currentFps_, averageFps(), onePercentLowFps(), interactionActive_,
                      interactionFrameCount(), interactionAverageFps(), frameTimeP50Milliseconds(),
                      frameTimeP95Milliseconds(), frameTimeP99Milliseconds(),
-                     framesOver100Milliseconds(), settlingFrameCount(),
+                     framesOver50Milliseconds(), framesOver100Milliseconds(), settlingFrameCount(),
                      settlingFrameAverageMilliseconds(), settlingFrameMaximumMilliseconds());
 }
 

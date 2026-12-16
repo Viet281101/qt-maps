@@ -1,5 +1,7 @@
 #include "ValhallaServiceManager.h"
 
+#include <QDebug>
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
@@ -126,7 +128,12 @@ void ValhallaServiceManager::start(const QString &program, const QString &config
         fail(QStringLiteral("Valhalla config cannot be opened"));
         return;
     }
-    const QJsonObject config = QJsonDocument::fromJson(configFile.readAll()).object();
+    const QByteArray configBytes = configFile.readAll();
+    if (configBytes.startsWith(QByteArrayLiteral("\xEF\xBB\xBF"))) {
+        fail(QStringLiteral("Valhalla config must not start with a UTF-8 BOM"));
+        return;
+    }
+    const QJsonObject config = QJsonDocument::fromJson(configBytes).object();
     const QString listen = config.value(QStringLiteral("httpd"))
                                .toObject()
                                .value(QStringLiteral("service"))
@@ -143,8 +150,13 @@ void ValhallaServiceManager::start(const QString &program, const QString &config
     errorMessage_.clear();
     setState(State::Starting);
     startupTimer_->start(qMax(100, readinessTimeoutMs));
-    process_->setProgram(programInfo.absoluteFilePath());
-    process_->setArguments({configInfo.absoluteFilePath(), QString::number(concurrency)});
+    const QString programPath = QDir::toNativeSeparators(programInfo.absoluteFilePath());
+    const QStringList arguments{QDir::toNativeSeparators(configInfo.absoluteFilePath()),
+                                QString::number(concurrency)};
+    qInfo().noquote() << "Starting Valhalla service:" << programPath
+                      << "args=" << arguments.join(QLatin1Char(' '));
+    process_->setProgram(programPath);
+    process_->setArguments(arguments);
     process_->start();
 }
 

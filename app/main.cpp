@@ -8,13 +8,17 @@
 #include <QGuiApplication>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QOpenGLContext>
+#include <QOpenGLFunctions>
 #include <QProcess>
 #include <QQmlApplicationEngine>
 #include <QQmlComponent>
 #include <QQmlContext>
 #include <QQuickView>
 #include <QQuickWindow>
+#include <QScreen>
 #include <QStringList>
+#include <QSysInfo>
 #include <QTemporaryDir>
 #include <QThread>
 #include <QTimer>
@@ -420,7 +424,12 @@ int main(int argc, char *argv[])
     const QString renderLoop = qEnvironmentVariable("QSG_RENDER_LOOP", QStringLiteral("default"));
     metadata.insert(QStringLiteral("renderer"),
                     QStringLiteral("Qt Quick %1 render loop").arg(renderLoop));
-    metadata.insert(QStringLiteral("driver"), QStringLiteral("Mesa runtime on reference host"));
+    const QString quickBackend = qEnvironmentVariable("QT_QUICK_BACKEND");
+    const QString initialDriver =
+        quickBackend == QLatin1String("software")
+            ? QStringLiteral("Qt Quick software renderer (%1)").arg(QSysInfo::prettyProductName())
+            : QStringLiteral("OpenGL (%1)").arg(QSysInfo::prettyProductName());
+    metadata.insert(QStringLiteral("driver"), initialDriver);
     metadata.insert(QStringLiteral("network_mode"), parser.value(QStringLiteral("network-mode")));
     metadata.insert(QStringLiteral("dataset_id"), parser.value(QStringLiteral("dataset-id")));
     metadata.insert(QStringLiteral("dataset_coverage"),
@@ -533,9 +542,6 @@ int main(int argc, char *argv[])
         qCritical().noquote() << benchmarkConfigurationError;
         return 5;
     }
-    if (useBenchmarkScenario) {
-        performanceMonitor.startBenchmark(benchmarkOutput);
-    }
     const QUrl qmlUrl(
         unit03ProductMap && useRoutingDemo ? QStringLiteral("qrc:/qml/Main.qml")
         : unit03Vector && useNavigationBenchmark
@@ -627,16 +633,58 @@ int main(int argc, char *argv[])
             parser.value(QStringLiteral("review-window-size")).split(QLatin1Char('x'));
         bool widthOk = false;
         bool heightOk = false;
-        const int width = dimensions.value(0).toInt(&widthOk);
-        const int height = dimensions.value(1).toInt(&heightOk);
+        int width = dimensions.value(0).toInt(&widthOk);
+        int height = dimensions.value(1).toInt(&heightOk);
         if (dimensions.size() != 2 || !widthOk || !heightOk || width < 1 || height < 1) {
             qCritical() << "--review-window-size must use WIDTHxHEIGHT";
             return 6;
+        }
+        if (QScreen *screen = window->screen()) {
+            const QSize available = screen->availableGeometry().size();
+            if (available.width() >= 900 && available.height() >= 580) {
+                width = std::min(width, available.width());
+                height = std::min(height, available.height());
+            }
         }
         window->resize(width, height);
     }
     if (instrumentationEnabled) {
         performanceMonitor.attachWindow(window);
+        if (window) {
+            QObject::connect(
+                window, &QQuickWindow::sceneGraphInitialized, window,
+                [&performanceMonitor]() {
+                    if (QOpenGLContext *ctx = QOpenGLContext::currentContext()) {
+                        if (QOpenGLFunctions *funcs = ctx->functions()) {
+                            const char *renderer =
+                                reinterpret_cast<const char *>(funcs->glGetString(GL_RENDERER));
+                            const char *version =
+                                reinterpret_cast<const char *>(funcs->glGetString(GL_VERSION));
+                            const QString glRenderer =
+                                renderer ? QString::fromUtf8(renderer).trimmed() : QString();
+                            const QString glVersion =
+                                version ? QString::fromUtf8(version).trimmed() : QString();
+                            if (!glRenderer.isEmpty()) {
+                                const QString driverLabel =
+                                    glVersion.isEmpty()
+                                        ? glRenderer
+                                        : QStringLiteral("%1 (%2)").arg(glRenderer, glVersion);
+                                QMetaObject::invokeMethod(
+                                    &performanceMonitor,
+                                    [&performanceMonitor, driverLabel]() {
+                                        performanceMonitor.setMetadataValue(
+                                            QStringLiteral("driver"), driverLabel);
+                                    },
+                                    Qt::QueuedConnection);
+                            }
+                        }
+                    }
+                },
+                Qt::DirectConnection);
+        }
+    }
+    if (useBenchmarkScenario) {
+        performanceMonitor.startBenchmark(benchmarkOutput);
     }
     benchmarkScenarioController.attachWindow(window);
     QObject::connect(&mapSourceController, &qtmaps::map::MapSourceController::stateChanged, &engine,
@@ -654,17 +702,90 @@ int main(int argc, char *argv[])
                          });
                      });
 
+    int exitCode = 0;
     bool benchmarkCompletionPending = false;
-    QObject::connect(
-        &benchmarkScenarioController, &qtmaps::benchmark::BenchmarkScenarioController::completed,
-        &application,
-        [&benchmarkCompletionPending, &performanceMonitor, &shutdownCoordinator](bool) {
-            benchmarkCompletionPending = true;
-            performanceMonitor.stopBenchmark();
-            if (!performanceMonitor.recording()) {
-                shutdownCoordinator.requestQuit();
+    QObject::connect(&benchmarkScenarioController,
+                     &qtmaps::benchmark::BenchmarkScenarioController::completed, &application,
+                     [&benchmarkCompletionPending, &exitCode, &performanceMonitor,
+                      &shutdownCoordinator](bool success) {
+                         if (!success) {
+                             exitCode = 1;
+                         }
+                         benchmarkCompletionPending = true;
+                         performanceMonitor.stopBenchmark();
+                         if (!performanceMonitor.recording()) {
+                             shutdownCoordinator.requestQuit();
+                         }
+                     });
+    if (parser.isSet(QStringLiteral("smoke-valhalla-route"))) {
+        if (!canLaunch) {
+            qCritical() << "QTMAPS_VALHALLA_SMOKE_ROUTE_FAILED: Valhalla backend cannot launch";
+            return 7;
+        }
+        auto smokeDone = std::make_shared<bool>(false);
+        auto routeRequested = std::make_shared<bool>(false);
+        auto finishSmoke = [&exitCode, &shutdownCoordinator, smokeDone](bool ok,
+                                                                        const QString &msg) {
+            if (*smokeDone) {
+                return;
             }
+            *smokeDone = true;
+            if (ok) {
+                qInfo().noquote() << msg;
+            } else {
+                qCritical().noquote() << msg;
+                exitCode = 7;
+            }
+            shutdownCoordinator.requestQuit();
+        };
+        QObject::connect(
+            &routingController, &qtmaps::routing::RoutingController::backendReady, &application,
+            [&routingController, routeRequested, finishSmoke]() {
+                if (*routeRequested) {
+                    return;
+                }
+                if (!routingController.setOriginInput(QStringLiteral("21.025, 105.845")) ||
+                    !routingController.setDestinationInput(QStringLiteral("21.025, 105.855"))) {
+                    finishSmoke(false, QStringLiteral("QTMAPS_VALHALLA_SMOKE_ROUTE_FAILED: "
+                                                      "invalid smoke coordinates"));
+                    return;
+                }
+                *routeRequested = true;
+                routingController.calculateRoute();
+            });
+        auto checkSmokeState = [&routingController, routeRequested, finishSmoke]() {
+            QTimer::singleShot(
+                0, &routingController, [&routingController, routeRequested, finishSmoke]() {
+                    if (routingController.backendState() ==
+                        qtmaps::routing::ValhallaServiceManager::State::Error) {
+                        finishSmoke(false, QStringLiteral("QTMAPS_VALHALLA_SMOKE_ROUTE_FAILED: %1")
+                                               .arg(routingController.statusMessage()));
+                        return;
+                    }
+                    if (!*routeRequested || routingController.loading()) {
+                        return;
+                    }
+                    if (routingController.routeAvailable() &&
+                        routingController.sourceLabel() == QLatin1String("Valhalla local") &&
+                        routingController.distanceMeters() > 0.0) {
+                        finishSmoke(true,
+                                    QStringLiteral("QTMAPS_VALHALLA_SMOKE_ROUTE_OK distance_m=%1")
+                                        .arg(routingController.distanceMeters()));
+                    } else {
+                        finishSmoke(false, QStringLiteral("QTMAPS_VALHALLA_SMOKE_ROUTE_FAILED: %1")
+                                               .arg(routingController.statusMessage()));
+                    }
+                });
+        };
+        QObject::connect(&routingController, &qtmaps::routing::RoutingController::stateChanged,
+                         &application, checkSmokeState);
+        QObject::connect(&routingController, &qtmaps::routing::RoutingController::routeChanged,
+                         &application, checkSmokeState);
+        QTimer::singleShot(15000, &application, [finishSmoke]() {
+            finishSmoke(false,
+                        QStringLiteral("QTMAPS_VALHALLA_SMOKE_ROUTE_FAILED: timeout after 15s"));
         });
+    }
     QObject::connect(&performanceMonitor, &qtmaps::perf::PerformanceMonitor::recordingChanged,
                      &application,
                      [&benchmarkCompletionPending, &performanceMonitor, &shutdownCoordinator]() {
@@ -756,5 +877,6 @@ int main(int argc, char *argv[])
         });
     }
 
-    return application.exec();
+    const int appResult = application.exec();
+    return appResult != 0 ? appResult : exitCode;
 }

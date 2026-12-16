@@ -28,6 +28,7 @@ class FrameMetrics final : public QObject
     Q_PROPERTY(double frameTimeP50Milliseconds READ frameTimeP50Milliseconds NOTIFY metricsChanged)
     Q_PROPERTY(double frameTimeP95Milliseconds READ frameTimeP95Milliseconds NOTIFY metricsChanged)
     Q_PROPERTY(double frameTimeP99Milliseconds READ frameTimeP99Milliseconds NOTIFY metricsChanged)
+    Q_PROPERTY(int framesOver50Milliseconds READ framesOver50Milliseconds NOTIFY metricsChanged)
     Q_PROPERTY(int framesOver100Milliseconds READ framesOver100Milliseconds NOTIFY metricsChanged)
     Q_PROPERTY(int interactionFrameCount READ interactionFrameCount NOTIFY metricsChanged)
     Q_PROPERTY(int settlingFrameCount READ settlingFrameCount NOTIFY metricsChanged)
@@ -53,6 +54,7 @@ public:
     double frameTimeP50Milliseconds() const;
     double frameTimeP95Milliseconds() const;
     double frameTimeP99Milliseconds() const;
+    int framesOver50Milliseconds() const;
     int framesOver100Milliseconds() const;
     int interactionFrameCount() const;
     int settlingFrameCount() const;
@@ -71,8 +73,8 @@ signals:
                      bool interactionActive, int interactionFrameCount,
                      double interactionAverageFps, double frameTimeP50Milliseconds,
                      double frameTimeP95Milliseconds, double frameTimeP99Milliseconds,
-                     int framesOver100Milliseconds, int settlingFrameCount,
-                     double settlingFrameAverageMilliseconds,
+                     int framesOver50Milliseconds, int framesOver100Milliseconds,
+                     int settlingFrameCount, double settlingFrameAverageMilliseconds,
                      double settlingFrameMaximumMilliseconds);
 
 private slots:

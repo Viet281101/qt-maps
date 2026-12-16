@@ -158,7 +158,8 @@ if ($FixtureDir) {
             attribution = '© OpenStreetMap contributors, ODbL 1.0'
             installed_size_bytes = 0
         } | ConvertTo-Json -Depth 4
-        Set-Content -Encoding utf8 -Path (Join-Path $b 'bundle.json') -Value $bundleContract
+        $bundleJsonPath = Join-Path $b 'bundle.json'
+        [System.IO.File]::WriteAllText($bundleJsonPath, $bundleContract, [System.Text.UTF8Encoding]::new($false))
     }
     $fixtureMeta = Get-Content -Raw (Join-Path $fixture 'fixture.json') | ConvertFrom-Json
     $routingContractPath = Join-Path $smokeRoot 'routing-graph.json'
@@ -172,13 +173,13 @@ if ($FixtureDir) {
     } | ConvertTo-Json -Depth 4
     # Copy tiles relative to routing-graph.json and align runtime-18002.json tile_dir with the activated graph.
     Copy-Item (Join-Path $fixture 'graph-build') (Join-Path $smokeRoot 'graph-build') -Recurse
-    Set-Content -Encoding utf8 -Path $routingContractPath -Value $routingContract
+    [System.IO.File]::WriteAllText($routingContractPath, $routingContract, [System.Text.UTF8Encoding]::new($false))
     $runtimeCfgPath = Join-Path $smokeRoot 'graph-build/runtime-18002.json'
     $runtimeCfg = Get-Content -Raw $runtimeCfgPath | ConvertFrom-Json
     $runtimeCfg.mjolnir.tile_dir = (Resolve-Path (Join-Path $smokeRoot 'graph-build/tiles')).Path
     $runtimeCfg.mjolnir | Add-Member -NotePropertyName tile_extract -NotePropertyValue '' -Force
     Write-Host ("runtime mjolnir: tile_dir={0} tile_extract='{1}'" -f $runtimeCfg.mjolnir.tile_dir, $runtimeCfg.mjolnir.tile_extract)
-    Set-Content -Encoding utf8 -Path $runtimeCfgPath -Value ($runtimeCfg | ConvertTo-Json -Depth 8)
+    [System.IO.File]::WriteAllText($runtimeCfgPath, ($runtimeCfg | ConvertTo-Json -Depth 8), [System.Text.UTF8Encoding]::new($false))
 
     Invoke-BoundedSmokeProbe -Name 'install-bundle-a' -Executable $stageExe -ProbeArgs @('--install-local-bundle', $bundleA, '--bundle-activation-root', $bundleAct) -WorkingDirectory $stage -LogDirectory $output | Out-Null
     Invoke-BoundedSmokeProbe -Name 'install-bundle-b' -Executable $stageExe -ProbeArgs @('--install-local-bundle', $bundleB, '--bundle-activation-root', $bundleAct) -WorkingDirectory $stage -LogDirectory $output | Out-Null
@@ -205,6 +206,23 @@ if ($FixtureDir) {
     }
     if ((Test-Path -Path $valhallaStageExe -PathType Leaf) -and ($offlineLog -notmatch 'probeMode=\s*unit04-routing-valhalla' -or $offlineLog -notmatch 'selected:\s*true')) {
         throw "Valhalla routing smoke failed: $offlineLog"
+    }
+    if (Test-Path -Path $valhallaStageExe -PathType Leaf) {
+        $routeArgs = @(
+            '--unit03-local-map',
+            '--routing-demo',
+            '--bundle-activation-root', $bundleAct,
+            '--routing-activation-root', $graphAct,
+            '--valhalla-service', $valhallaStageExe,
+            '--valhalla-config', $runtimeCfgPath,
+            '--valhalla-port', '18002',
+            '--smoke-valhalla-route',
+            '--disable-instrumentation'
+        )
+        $routeLog = Invoke-BoundedSmokeProbe -Name 'valhalla-route-smoke' -Executable $stageExe -ProbeArgs $routeArgs -WorkingDirectory $stage -LogDirectory $output -TimeoutMs 25000
+        if ($routeLog -notmatch 'QTMAPS_VALHALLA_SMOKE_ROUTE_OK') {
+            throw "Valhalla live route smoke failed: $routeLog"
+        }
     }
 }
 

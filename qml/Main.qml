@@ -47,6 +47,12 @@ Window {
         shutdownCoordinator.requestQuit()
     }
 
+    Shortcut {
+        sequence: "F3"
+        enabled: instrumentationEnabled
+        onActivated: root.performanceOverlayVisible = !root.performanceOverlayVisible
+    }
+
     Rectangle {
         anchors.fill: parent
         color: "#dce7f5"

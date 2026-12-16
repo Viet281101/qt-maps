@@ -278,7 +278,7 @@ jobs:
               attribution = '© OpenStreetMap contributors, ODbL 1.0'
               installed_size_bytes = 0
             } | ConvertTo-Json -Depth 4
-            Set-Content -Encoding utf8 -Path (Join-Path $b 'bundle.json') -Value $bundleContract
+            [System.IO.File]::WriteAllText((Join-Path $b 'bundle.json'), $bundleContract, [System.Text.UTF8Encoding]::new($false))
           }
           $fixtureMeta = Get-Content -Raw (Join-Path $fixture 'fixture.json') | ConvertFrom-Json
           Copy-Item (Join-Path $fixture 'graph-build') (Join-Path $smokeRoot 'graph-build') -Recurse
@@ -291,13 +291,13 @@ jobs:
             attribution = '© OpenStreetMap contributors, ODbL 1.0'
             installed_size_bytes = 0
           } | ConvertTo-Json -Depth 4
-          Set-Content -Encoding utf8 -Path $routingContractPath -Value $routingContract
+          [System.IO.File]::WriteAllText($routingContractPath, $routingContract, [System.Text.UTF8Encoding]::new($false))
           $runtimeCfgPath = Join-Path $smokeRoot 'graph-build/runtime-18002.json'
           $runtimeCfg = Get-Content -Raw $runtimeCfgPath | ConvertFrom-Json
           $runtimeCfg.mjolnir.tile_dir = (Resolve-Path (Join-Path $smokeRoot 'graph-build/tiles')).Path
           $runtimeCfg.mjolnir | Add-Member -NotePropertyName tile_extract -NotePropertyValue '' -Force
           Write-Host ("runtime mjolnir: tile_dir={0} tile_extract='{1}'" -f $runtimeCfg.mjolnir.tile_dir, $runtimeCfg.mjolnir.tile_extract)
-          Set-Content -Encoding utf8 -Path $runtimeCfgPath -Value ($runtimeCfg | ConvertTo-Json -Depth 8)
+          [System.IO.File]::WriteAllText($runtimeCfgPath, ($runtimeCfg | ConvertTo-Json -Depth 8), [System.Text.UTF8Encoding]::new($false))
 
           Invoke-ExtractedProbe 'install-bundle-a' @('--install-local-bundle', $bundleA, '--bundle-activation-root', $bundleAct) | Out-Null
           Invoke-ExtractedProbe 'install-bundle-b' @('--install-local-bundle', $bundleB, '--bundle-activation-root', $bundleAct) | Out-Null
@@ -320,4 +320,17 @@ jobs:
           }
           if ($offlineLog -notmatch 'probeMode=\s*unit04-routing-valhalla' -or $offlineLog -notmatch 'selected:\s*true') {
             throw "Extracted Valhalla routing smoke failed: $offlineLog"
+          }
+          $routeLog = Invoke-ExtractedProbe 'valhalla-route-smoke' @(
+            '--unit03-local-map', '--routing-demo',
+            '--bundle-activation-root', $bundleAct,
+            '--routing-activation-root', $graphAct,
+            '--valhalla-service', $valhallaExe,
+            '--valhalla-config', $runtimeCfgPath,
+            '--valhalla-port', '18002',
+            '--smoke-valhalla-route',
+            '--disable-instrumentation'
+          )
+          if ($routeLog -notmatch 'QTMAPS_VALHALLA_SMOKE_ROUTE_OK') {
+            throw "Extracted Valhalla live route smoke failed: $routeLog"
           }

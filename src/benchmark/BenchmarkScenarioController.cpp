@@ -4,6 +4,7 @@
 #include "perf/PerformanceMonitor.h"
 #include "routing/RouteNavigationController.h"
 #include "routing/RoutingController.h"
+#include "routing/ValhallaServiceManager.h"
 
 #include <QDateTime>
 #include <QDebug>
@@ -40,10 +41,21 @@ BenchmarkScenarioController::BenchmarkScenarioController(
     warmupTimer_.setSingleShot(true);
     completionTimer_.setSingleShot(true);
     deviationTimer_.setSingleShot(true);
+    backendWaitTimer_.setSingleShot(true);
     cameraTimer_.setInterval(250);
     cameraTimer_.setTimerType(Qt::PreciseTimer);
 
     connect(&warmupTimer_, &QTimer::timeout, this, &BenchmarkScenarioController::startMeasurement);
+    connect(&backendWaitTimer_, &QTimer::timeout, this, [this]() {
+        if (finished_ || backendReady_ || !requiresBackend()) {
+            return;
+        }
+        const QString reason = routingController_->statusMessage().isEmpty()
+                                   ? QStringLiteral("Valhalla backend readiness timeout")
+                                   : routingController_->statusMessage();
+        emitEvent(QStringLiteral("backend_timeout"), {{QStringLiteral("reason"), reason}});
+        finish(false, reason, false);
+    });
     connect(&completionTimer_, &QTimer::timeout, this,
             [this]() { finish(!routeFailureSeen_, QStringLiteral("duration complete")); });
     connect(&cameraTimer_, &QTimer::timeout, this, &BenchmarkScenarioController::advanceCamera);
@@ -182,6 +194,7 @@ void BenchmarkScenarioController::handleProcessMetrics()
 
 void BenchmarkScenarioController::handleBackendReady()
 {
+    backendWaitTimer_.stop();
     backendReady_ = true;
     emitEvent(QStringLiteral("backend_ready"),
               {{QStringLiteral("elapsed_ms"), elapsedFromLaunchMilliseconds()}});
@@ -191,6 +204,16 @@ void BenchmarkScenarioController::handleBackendReady()
 void BenchmarkScenarioController::handleRoutingChanged()
 {
     if (finished_) {
+        return;
+    }
+    if (requiresBackend() && !backendReady_ &&
+        routingController_->backendState() == routing::ValhallaServiceManager::State::Error) {
+        backendWaitTimer_.stop();
+        const QString reason = routingController_->statusMessage().isEmpty()
+                                   ? QStringLiteral("Valhalla backend failed")
+                                   : routingController_->statusMessage();
+        emitEvent(QStringLiteral("backend_failed"), {{QStringLiteral("reason"), reason}});
+        finish(false, reason, false);
         return;
     }
     if (routeRequestActive_) {
@@ -251,10 +274,24 @@ bool BenchmarkScenarioController::requiresBackend() const
 
 void BenchmarkScenarioController::maybeScheduleWarmup()
 {
-    if (!enabled() || finished_ || warmupScheduled_ || !firstMapFrameSeen_ ||
-        (requiresBackend() && !backendReady_)) {
+    if (!enabled() || finished_ || warmupScheduled_ || !firstMapFrameSeen_) {
         return;
     }
+    if (requiresBackend() && !backendReady_) {
+        if (routingController_->backendState() == routing::ValhallaServiceManager::State::Error) {
+            const QString reason = routingController_->statusMessage().isEmpty()
+                                       ? QStringLiteral("Valhalla backend failed")
+                                       : routingController_->statusMessage();
+            emitEvent(QStringLiteral("backend_failed"), {{QStringLiteral("reason"), reason}});
+            finish(false, reason, false);
+            return;
+        }
+        if (!backendWaitTimer_.isActive()) {
+            backendWaitTimer_.start(20000);
+        }
+        return;
+    }
+    backendWaitTimer_.stop();
     warmupScheduled_ = true;
     emitEvent(QStringLiteral("warmup_started"),
               {{QStringLiteral("warmup_seconds"), warmupSeconds_}});
@@ -363,8 +400,14 @@ void BenchmarkScenarioController::startNavigationMeasurement()
     emitEvent(QStringLiteral("navigation_started"),
               {{QStringLiteral("source"), navigationController_->sourceLabel()},
                {QStringLiteral("speed_multiplier"), navigationController_->speedMultiplier()}});
-    const int deviationDelayMilliseconds = std::max(2000, std::min(durationSeconds_ * 500, 10000));
-    deviationTimer_.start(deviationDelayMilliseconds);
+    if (fixtureOnly_) {
+        emitEvent(QStringLiteral("reroute_skipped"),
+                  {{QStringLiteral("reason"), QStringLiteral("fixture-only mode")}});
+    } else {
+        const int deviationDelayMilliseconds =
+            std::max(2000, std::min(durationSeconds_ * 500, 10000));
+        deviationTimer_.start(deviationDelayMilliseconds);
+    }
     completionTimer_.start(durationSeconds_ * 1000);
 }
 
@@ -394,9 +437,10 @@ void BenchmarkScenarioController::finalizeFinish()
     completionTimer_.stop();
     cameraTimer_.stop();
     deviationTimer_.stop();
+    backendWaitTimer_.stop();
     if (scenario_ == QLatin1String("navigation_replay")) {
         navigationController_->stop();
-        if (!rerouteSucceeded_) {
+        if (!fixtureOnly_ && !rerouteSucceeded_) {
             finishSuccess_ = false;
             routeFailureSeen_ = true;
         }
@@ -417,6 +461,8 @@ void BenchmarkScenarioController::finalizeFinish()
                       frames->frameTimeAverageMilliseconds());
         fields.insert(QStringLiteral("frame_time_p95_ms"), frames->frameTimeP95Milliseconds());
         fields.insert(QStringLiteral("frame_time_p99_ms"), frames->frameTimeP99Milliseconds());
+        fields.insert(QStringLiteral("frames_over_50ms"), frames->framesOver50Milliseconds());
+        fields.insert(QStringLiteral("frames_over_100ms"), frames->framesOver100Milliseconds());
     }
     emitEvent(QStringLiteral("result"), fields);
     emit completed(finishSuccess_);

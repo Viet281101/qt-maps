@@ -78,6 +78,11 @@ public slots:
         }
     }
 
+    void setMetadataValue(const QString &key, const QVariant &value)
+    {
+        metadata_.insert(key, value);
+    }
+
     void stop()
     {
         if (timer_) {
@@ -99,8 +104,8 @@ public slots:
                             bool interactionActive, int interactionFrameCount,
                             double interactionAverageFps, double frameTimeP50Milliseconds,
                             double frameTimeP95Milliseconds, double frameTimeP99Milliseconds,
-                            int framesOver100Milliseconds, int settlingFrameCount,
-                            double settlingFrameAverageMilliseconds,
+                            int framesOver50Milliseconds, int framesOver100Milliseconds,
+                            int settlingFrameCount, double settlingFrameAverageMilliseconds,
                             double settlingFrameMaximumMilliseconds)
     {
         currentFps_ = currentFps;
@@ -112,6 +117,7 @@ public slots:
         frameTimeP50Milliseconds_ = frameTimeP50Milliseconds;
         frameTimeP95Milliseconds_ = frameTimeP95Milliseconds;
         frameTimeP99Milliseconds_ = frameTimeP99Milliseconds;
+        framesOver50Milliseconds_ = framesOver50Milliseconds;
         framesOver100Milliseconds_ = framesOver100Milliseconds;
         settlingFrameCount_ = settlingFrameCount;
         settlingFrameAverageMilliseconds_ = settlingFrameAverageMilliseconds;
@@ -244,6 +250,7 @@ private:
                    QString::number(frameTimeP95Milliseconds_, 'f', 3));
         row.insert(QStringLiteral("interaction_frame_time_p99_ms"),
                    QString::number(frameTimeP99Milliseconds_, 'f', 3));
+        row.insert(QStringLiteral("interaction_frames_over_50ms"), framesOver50Milliseconds_);
         row.insert(QStringLiteral("interaction_frames_over_100ms"), framesOver100Milliseconds_);
         row.insert(QStringLiteral("settling_frame_count"), settlingFrameCount_);
         row.insert(QStringLiteral("settling_frame_average_ms"),
@@ -296,6 +303,7 @@ private:
     double frameTimeP50Milliseconds_ = 0.0;
     double frameTimeP95Milliseconds_ = 0.0;
     double frameTimeP99Milliseconds_ = 0.0;
+    int framesOver50Milliseconds_ = 0;
     int framesOver100Milliseconds_ = 0;
     int settlingFrameCount_ = 0;
     double settlingFrameAverageMilliseconds_ = 0.0;
@@ -338,6 +346,14 @@ void PerformanceMonitor::attachWindow(QQuickWindow *window)
 }
 
 void PerformanceMonitor::setMetadata(const QVariantMap &metadata) { metadata_ = metadata; }
+void PerformanceMonitor::setMetadataValue(const QString &key, const QVariant &value)
+{
+    metadata_.insert(key, value);
+    if (worker_) {
+        QMetaObject::invokeMethod(worker_, "setMetadataValue", Qt::QueuedConnection,
+                                  Q_ARG(QString, key), Q_ARG(QVariant, value));
+    }
+}
 void PerformanceMonitor::setSamplingInterval(int milliseconds)
 {
     samplingIntervalMilliseconds_ = std::max(100, milliseconds);

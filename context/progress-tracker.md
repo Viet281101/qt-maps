@@ -24,12 +24,14 @@ benchmark artifacts remain ignored.
 - The active GitHub milestone is `Post-demo stabilization` with no due date
   (`First Management Demo` milestone #1 is closed at 25/25).
 - Windows follow-up ([#86](https://github.com/Viet281101/qt-maps/issues/86),
-  [PR #88](https://github.com/Viet281101/qt-maps/pull/88) on `codex/windows-ci`):
-  NTFS atomic JSON pointers (`OfflinePackageInstaller`), Win32 RSS/CPU sampling
-  (`ProcessTreeSamplerWindows.cpp`), `BUILD_TESTING=ON` tests (6/6),
-  `valhalla_service.exe` bundling, and `windows-extracted-smoke` passed on
-  runs `48714626066` (Windows) and `48714626045` (Linux). Remaining for #86:
-  target Windows 11 laptop trial (real GPU, security policy, Windows perf).
+  [PR #88](https://github.com/Viet281101/qt-maps/pull/88)): NTFS atomic JSON
+  pointers, Win32 RSS/CPU sampling, `valhalla_service.exe` bundling, and
+  `windows-extracted-smoke` passed. Phase 2 fixes: reject UTF-8 BOM in
+  Valhalla configs, native path separators, `--smoke-valhalla-route` CI check,
+  fail-fast benchmark backend wait, `navigation_replay --routing-fixture-only`
+  success, real OpenGL/software `driver` + window size metadata, `Main.qml` `F3`
+  `Shortcut`, DPI-aware `--review-window-size`, `interaction_frames_over_50ms`,
+  and Windows `run_benchmarks.py` fallback. Remaining: real Hanoi bundle Windows verification & CI rerun.
 - [PR #53](https://github.com/Viet281101/qt-maps/pull/53) merged as `15d198a`
   on 2026-11-15 and closed #16. Project #6 records both items as `Done`.
 - The management-demo vertical slice is accepted: #9 and #1 are closed and

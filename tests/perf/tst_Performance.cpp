@@ -269,6 +269,8 @@ private slots:
         QCOMPARE(BenchmarkCsvWriter::schemaVersion(), QStringLiteral("qtmaps-perf-v3"));
         QVERIFY(BenchmarkCsvWriter::columns().contains(
             QStringLiteral("interaction_frame_time_p99_ms")));
+        QVERIFY(
+            BenchmarkCsvWriter::columns().contains(QStringLiteral("interaction_frames_over_50ms")));
         QVERIFY(BenchmarkCsvWriter::columns().contains(
             QStringLiteral("interaction_frames_over_100ms")));
         QVERIFY(
