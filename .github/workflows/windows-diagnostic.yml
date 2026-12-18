@@ -331,6 +331,6 @@ jobs:
             '--smoke-valhalla-route',
             '--disable-instrumentation'
           )
-          if ($routeLog -notmatch 'QTMAPS_VALHALLA_SMOKE_ROUTE_OK') {
+          if ($routeLog -notmatch 'selected:\s*true' -or $routeLog -notmatch 'Valhalla route applied:' -or $routeLog -notmatch 'QTMAPS_VALHALLA_SMOKE_ROUTE_OK') {
             throw "Extracted Valhalla live route smoke failed: $routeLog"
           }

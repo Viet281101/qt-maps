@@ -72,6 +72,8 @@ def main():
     config = json.loads((stage / "generated/unit-04/valhalla/valhalla.json").read_text())
     if config["httpd"]["service"]["listen"] != "tcp://127.0.0.1:18002":
         parser.error("app and service ports differ")
+    if config.get("mjolnir", {}).get("tile_extract", ""):
+        parser.error("staged Valhalla config must leave mjolnir.tile_extract empty")
     valhalla = stage / "runtime/valhalla"
     actual = {p.relative_to(valhalla).as_posix() for p in valhalla.rglob("*") if p.is_file()}
     if actual != {"valhalla/bin/valhalla_service", "pyvalhalla.libs/libprime_server.so.0"}:

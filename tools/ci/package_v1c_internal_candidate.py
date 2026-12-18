@@ -56,6 +56,8 @@ def main():
                         .read_text(encoding="utf-8"))
     if config["httpd"]["service"]["listen"] != "tcp://127.0.0.1:18002":
         parser.error("staged Valhalla listen port must match the app's default 18002")
+    if config.get("mjolnir", {}).get("tile_extract", ""):
+        parser.error("staged Valhalla config must leave mjolnir.tile_extract empty")
     if service_only and not args.expected_app_sha256:
         parser.error("service-only candidate requires the measured app SHA-256")
     if args.expected_app_sha256 and digest(stage / "app/qtmaps") != args.expected_app_sha256:
