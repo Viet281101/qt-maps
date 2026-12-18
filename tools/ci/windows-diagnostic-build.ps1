@@ -220,7 +220,7 @@ if ($FixtureDir) {
             '--disable-instrumentation'
         )
         $routeLog = Invoke-BoundedSmokeProbe -Name 'valhalla-route-smoke' -Executable $stageExe -ProbeArgs $routeArgs -WorkingDirectory $stage -LogDirectory $output -TimeoutMs 25000
-        if ($routeLog -notmatch 'QTMAPS_VALHALLA_SMOKE_ROUTE_OK') {
+        if ($routeLog -notmatch 'selected:\s*true' -or $routeLog -notmatch 'Valhalla route applied:' -or $routeLog -notmatch 'QTMAPS_VALHALLA_SMOKE_ROUTE_OK') {
             throw "Valhalla live route smoke failed: $routeLog"
         }
     }

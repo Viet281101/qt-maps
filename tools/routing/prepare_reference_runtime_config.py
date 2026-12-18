@@ -20,6 +20,7 @@ def main():
     mjolnir = config["mjolnir"]
     if not Path(mjolnir["tile_dir"]).is_dir():
         parser.error("base config tile_dir must exist")
+    mjolnir["tile_extract"] = ""
     mjolnir["max_cache_size"] = 128 * 1024 * 1024
     mjolnir["use_lru_mem_cache"] = True
     mjolnir["lru_mem_cache_hard_control"] = True

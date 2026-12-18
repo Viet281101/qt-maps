@@ -23,15 +23,14 @@ benchmark artifacts remain ignored.
   and offline real-data VM acceptance. See [#81](https://github.com/Viet281101/qt-maps/issues/81).
 - The active GitHub milestone is `Post-demo stabilization` with no due date
   (`First Management Demo` milestone #1 is closed at 25/25).
-- Windows follow-up ([#86](https://github.com/Viet281101/qt-maps/issues/86),
-  [PR #88](https://github.com/Viet281101/qt-maps/pull/88)): NTFS atomic JSON
-  pointers, Win32 RSS/CPU sampling, `valhalla_service.exe` bundling, and
-  `windows-extracted-smoke` passed. Phase 2 fixes: reject UTF-8 BOM in
-  Valhalla configs, native path separators, `--smoke-valhalla-route` CI check,
-  fail-fast benchmark backend wait, `navigation_replay --routing-fixture-only`
-  success, real OpenGL/software `driver` + window size metadata, `Main.qml` `F3`
-  `Shortcut`, DPI-aware `--review-window-size`, `interaction_frames_over_50ms`,
-  and Windows `run_benchmarks.py` fallback. Remaining: real Hanoi bundle Windows verification & CI rerun.
+- Windows/packaging follow-up ([#86](https://github.com/Viet281101/qt-maps/issues/86),
+  [PR #88](https://github.com/Viet281101/qt-maps/pull/88),
+  [PR #89](https://github.com/Viet281101/qt-maps/pull/89)): NTFS pointers, Win32
+  sampling, BOM rejection, `--smoke-valhalla-route` (`run #49538846104` passed),
+  and Phase 2 benchmark/UI fixes. Linux packaging fix: `prepare_reference_runtime_config.py`
+  now clears `mjolnir.tile_extract`, packagers enforce it, and Linux/Windows CI
+  smoke scripts require `selected: true` + `Valhalla route applied:`. Remaining:
+  real Hanoi bundle Windows verification.
 - [PR #53](https://github.com/Viet281101/qt-maps/pull/53) merged as `15d198a`
   on 2026-11-15 and closed #16. Project #6 records both items as `Done`.
 - The management-demo vertical slice is accepted: #9 and #1 are closed and

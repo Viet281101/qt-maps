@@ -121,4 +121,36 @@ assert o['summary']['length'] > 0
 assert len(o['legs'][0]['maneuvers']) > 0
 print('Synthetic graph route and maneuvers: passed')
 PY
+
+(
+    cd /proof/installed
+    export LD_LIBRARY_PATH="/proof/installed/runtime/maplibre/lib:/proof/installed/runtime/valhalla/pyvalhalla.libs"
+    export QT_QUICK_BACKEND=software
+    ./app/qtmaps --unit03-local-map --routing-demo \
+        --bundle-activation-root /proof/installed/activation/bundle \
+        --routing-activation-root /proof/installed/activation/routing \
+        --valhalla-service /proof/installed/runtime/valhalla/valhalla/bin/valhalla_service \
+        --valhalla-port 18002 \
+        --smoke-valhalla-route \
+        --disable-instrumentation
+) > /proof/qtmaps-route-smoke.log 2>&1 || {
+    cat /proof/qtmaps-route-smoke.log >&2
+    exit 1
+}
+grep -q 'selected: true' /proof/qtmaps-route-smoke.log || {
+    cat /proof/qtmaps-route-smoke.log >&2
+    echo 'Missing selected: true in installed app routing smoke log' >&2
+    exit 1
+}
+grep -q 'Valhalla route applied:' /proof/qtmaps-route-smoke.log || {
+    cat /proof/qtmaps-route-smoke.log >&2
+    echo 'Missing Valhalla route applied in installed app routing smoke log' >&2
+    exit 1
+}
+grep -q 'QTMAPS_VALHALLA_SMOKE_ROUTE_OK' /proof/qtmaps-route-smoke.log || {
+    cat /proof/qtmaps-route-smoke.log >&2
+    echo 'Missing QTMAPS_VALHALLA_SMOKE_ROUTE_OK in installed app routing smoke log' >&2
+    exit 1
+}
+echo 'Installed app offline Valhalla routing smoke: passed'
 echo 'Unit 14C offline software smoke: passed; no GUI/GPU or performance claim'
